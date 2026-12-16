@@ -1,3 +1,4 @@
+import { Water, TidalHero } from "./Water";
 import { Explorer, lastSite, save, TidalDay, SiteNote } from "./Explorer";
 import { unsettled } from "./optics";
 import { RunoffPanel } from "./RunoffPanel";
@@ -55,7 +56,7 @@ const short = (d: string) => fmt(d, { weekday: "short", day: "numeric" });
 const nav = ["Forecast", "Compare", "How it works"];
 function cache(i: number): Data | undefined {
   try {
-    const d = JSON.parse(localStorage.getItem("sc3" + i) || "null");
+    const d = JSON.parse(localStorage.getItem("sc6" + i) || "null");
     if (
       d?.rows?.length &&
       d.sun &&
@@ -108,9 +109,22 @@ function useFeeds() {
             if (result instanceof Error) throw result;
             const data = result[k]();
             try {
-              localStorage.setItem("sc3" + i, JSON.stringify(data));
+              localStorage.setItem("sc6" + i, JSON.stringify(data));
             } catch {}
-            return { data, busy: false, cached: false, error: "" };
+            if (
+              !data.marinePoint &&
+              feeds[i].data?.marinePoint &&
+              !stale(feeds[i].data!, Date.now())
+            )
+              throw Error("Marine refresh failed.");
+            return {
+              data,
+              busy: false,
+              cached: false,
+              error: data.marinePoint
+                ? ""
+                : "Offshore data unavailable. Tide and weather still shown.",
+            };
           } catch (e) {
             return {
               busy: false,
@@ -279,6 +293,7 @@ function App() {
     !pause(i) &&
     !!feeds[i].data &&
     !stale(feeds[i].data!, now) &&
+    !!feeds[i].data?.marinePoint &&
     !sites[i].tidal;
   const explorer = (
     <Explorer
@@ -436,7 +451,26 @@ function App() {
                     {regions[sites[i].region]} · {sites[i].access}
                   </small>
                   {sites[i].tidal ? (
-                    <p>Weather only · Local currents unresolved</p>
+                    <>
+                      <p>
+                        Wind &amp; rain index · Separate from reef suitability
+                      </p>
+                      <div className="week heat">
+                        {list.map((d) => (
+                          <button key={d.date} onClick={() => change(i, d)}>
+                            {d.date === today ? "Today" : short(d.date)}
+                            <b>
+                              {stale(feeds[i].data!, now)
+                                ? "—"
+                                : (d.weatherPeak ?? "—")}
+                            </b>
+                          </button>
+                        ))}
+                      </div>
+                      {!list.length && (
+                        <p>{feeds[i].error || "Waiting for data"}</p>
+                      )}
+                    </>
                   ) : !eligible(i) ? (
                     <p>
                       {feeds[i].error ||
@@ -558,13 +592,15 @@ function App() {
                     )}
                   </div>
                   {s.tidal ? (
-                    <div className="tidalHero">
-                      <h2>Weather only</h2>
-                      <p>
-                        Tidal currents and boat traffic can dominate here. No
-                        suitability score or entry window.
-                      </p>
-                    </div>
+                    <TidalHero
+                      day={day}
+                      a={a}
+                      pick={pick}
+                      coast={coast}
+                      s={s}
+                      after={pos === 0 ? hour + 1 : 0}
+                      paused={!!old || pause(index)}
+                    />
                   ) : (
                     <>
                       <div className="reading">
@@ -697,22 +733,30 @@ function App() {
                     </button>
                   </div>
                 </div>
+                {s.tidal && (
+                  <small>
+                    Daylight peak · Wind &amp; rain index out of 100
+                  </small>
+                )}
                 <div className="week">
                   {days.map((d, i) => (
                     <button
                       key={d.date}
                       title={
                         s.tidal
-                          ? fmt(d.date)
+                          ? "Wind and rain index · " +
+                            (d.weatherPeak ?? "Unavailable")
                           : "Daylight peak · " + (d.peak ?? "Unavailable")
                       }
                       aria-pressed={pos === i}
-                      disabled={!s.tidal && d.peak == null}
+                      disabled={
+                        !s.tidal && d.peak == null && !!data.marinePoint
+                      }
                       onClick={() => choose(d)}
                     >
                       <span>{d.date === today ? "Today" : short(d.date)}</span>
                       {s.tidal ? (
-                        <b>{fmt(d.date, { month: "short", day: "numeric" })}</b>
+                        <b>{d.weatherPeak ?? "—"}</b>
                       ) : (
                         <Score n={d.peak} />
                       )}
@@ -749,6 +793,15 @@ function App() {
                     )}
                   </>
                 )}
+                <Water
+                  s={s}
+                  day={day}
+                  a={a}
+                  coast={coast}
+                  now={now}
+                  pick={pick}
+                  point={data.marinePoint}
+                />
                 <SiteNote index={index} />
                 {info && (
                   <RunoffPanel conditions={a.p} info={info} time={a.r.time} />

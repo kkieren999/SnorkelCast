@@ -1,3 +1,4 @@
+import { offshoreReadings } from "./tides";
 import { useEffect, useState, useRef } from "react";
 import { Satellite, RadioTower, Anchor, ShieldAlert } from "lucide-react";
 import {
@@ -74,6 +75,10 @@ export function useCoast() {
           );
         set((old) => {
           const latest = { ...data };
+          for (const [id, v] of Object.entries(old.offshore ?? {})) {
+            if (v.at > (data.offshore?.[id]?.at ?? 0))
+              latest.offshore = { ...latest.offshore, [id]: v };
+          }
           for (const key of ["marine", "nswMarine"] as const) {
             const previous = old[key],
               next = data[key];
@@ -91,7 +96,10 @@ export function useCoast() {
     };
     const waves = async () => {
       try {
-        merge(parseWaves(await (await get(waveUrl)).text(), Date.now()));
+        const csv = await (await get(waveUrl)).text();
+        merge(parseWaves(csv, Date.now()));
+        const o = offshoreReadings(csv, Date.now());
+        set((old) => ({ ...old, offshore: { ...old.offshore, ...o } }));
       } catch {
         /* Keep timestamped history until replaced. */
       }
@@ -170,11 +178,6 @@ export function LocalPanel({
   buoy: ReturnType<typeof refine>;
   now: number;
 }) {
-  const date = r.time.slice(0, 10),
-    h = +r.time.slice(11, 13);
-  const t = coast.tides?.[date];
-  const level = t?.hours[h],
-    prior = h ? t?.hours[h - 1] : undefined;
   const signal = claritySignal(
     coast.samples ?? [],
     Math.max(asUTC(r.time), Math.min(now, asUTC(r.time) + 3599999)),
@@ -199,41 +202,6 @@ export function LocalPanel({
               ? "Corrected from " + r.offshore + " m offshore"
               : "Offshore model for this hour"}
         </small>
-      </div>
-      <div>
-        <h3>
-          <Anchor />
-          Seaway tide · {stamp(r.time)}
-        </h3>
-        <strong>
-          {level != null ? level.toFixed(2) + " m LAT" : "Unavailable"}{" "}
-          {prior != null &&
-            level != null &&
-            (prior < level
-              ? "· Rising"
-              : prior > level
-                ? "· Falling"
-                : "Level")}
-        </strong>
-        <small>MSQ prediction at Gold Coast Seaway</small>
-        {t && (
-          <details>
-            <summary>Highs and lows · {t.range.toFixed(2)} m range</summary>
-            {t.turns.map((v) => (
-              <small key={v.minute}>
-                {v.high ? "High" : "Low"} ·{" "}
-                {stamp(
-                  date +
-                    "T" +
-                    String(Math.floor(v.minute / 60)).padStart(2, "0") +
-                    ":" +
-                    String(v.minute % 60).padStart(2, "0"),
-                )}{" "}
-                · {v.height.toFixed(2)} m
-              </small>
-            ))}
-          </details>
-        )}
       </div>
       {s.station === "4224" && (
         <div>

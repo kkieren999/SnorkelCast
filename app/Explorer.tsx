@@ -162,7 +162,7 @@ export function Explorer({
             </small>
           </span>
           {s.tidal ? (
-            <small>Weather</small>
+            <small>Tides</small>
           ) : (
             <b className="peak">
               {value != null && (
@@ -408,7 +408,7 @@ export function SiteNote({ index }: { index: number }) {
       {!s.station && (
         <small>
           {s.tidal
-            ? "Weather only. Local currents and slack water are unresolved."
+            ? "Local currents and slack water are unresolved."
             : "Experimental offshore model. Reef depth, shore break and local currents are unresolved."}{" "}
           Area pins are approximate. Check entry and access locally.
         </small>
@@ -425,7 +425,7 @@ export function TidalDay({
   h: number;
   pick: (h: number) => void;
 }) {
-  const r = day.hours.find((v) => v.h === h)!.r;
+  const { r, outlook } = day.hours.find((v) => v.h === h)!;
   const n = (x: number | null, u: string) =>
     x == null ? "Unavailable" : x + " " + u;
   return (
@@ -464,9 +464,23 @@ export function TidalDay({
         </div>
       </div>
       <p>
-        Wind and rain alone cannot predict tidal flow. Check water quality,
-        vessel traffic and currents with local authorities before visiting.
+        Prior 24 h · {n(outlook ? +outlook.mm24.toFixed(1) : null, "mm")} ·
+        Prior 72 h · {n(outlook ? +outlook.mm.toFixed(1) : null, "mm")}
       </p>
+      <small>
+        Modelled rain includes forecast hours. Runoff may affect clarity. Water
+        quality is unverified.
+      </small>
+      <details>
+        <summary>How the wind &amp; rain index works</summary>
+        <p>
+          Higher values mean lighter winds and less recent rainfall. Wind
+          contributes 45%, gusts 20% and recent rain 35%. The weather window
+          compares consecutive daylight hours. Local flow, vessel traffic and
+          visibility are outside this index. Confirm conditions locally before
+          entering.
+        </p>
+      </details>
     </section>
   );
 }

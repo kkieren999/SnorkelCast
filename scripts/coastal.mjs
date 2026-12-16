@@ -3,7 +3,11 @@ export const rss =
   "https://reg.bom.gov.au/fwo/IDZ00070.warnings_marine_qld.xml";
 export const nswRSS =
   "https://reg.bom.gov.au/fwo/IDZ00068.warnings_marine_nsw.xml";
-const station = "gold-coast-seaway-tide-gauge-predicted-interval-data";
+export const gauges = {
+  seaway: ["gold-coast-seaway", "045044A", "GOLD COAST SEAWAY"],
+  mooloolaba: ["mooloolaba", "011008A", "MOOLOOLABA STORM SURGE"],
+  noosa: ["noosa-head", "012023A", "NOOSA HEAD"],
+};
 async function get(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw Error("Provider HTTP " + res.status);
@@ -44,11 +48,11 @@ export function parseMarine(xml, now, nsw = false) {
 export async function warnings(nsw = false) {
   return parseMarine(await get(nsw ? nswRSS : rss), Date.now(), nsw);
 }
-export function parseTides(csv) {
+export function parseTides(csv, key = "seaway") {
   if (
     ![
-      "045044A",
-      "GOLD COAST SEAWAY",
+      gauges[key][1],
+      gauges[key][2],
       "1000E",
       "LOWEST ASTRONOMICAL TIDE",
       "Data Type is Prediction",
@@ -68,7 +72,8 @@ export function parseTides(csv) {
   }
   return series;
 }
-export async function tides(now) {
+export async function tides(now, key = "seaway") {
+  const station = gauges[key][0] + "-tide-gauge-predicted-interval-data";
   const day = 86400000;
   const base = Math.floor((now + 36000000) / day) * day - 36000000;
   const first = base - day,
@@ -87,7 +92,8 @@ export async function tides(now) {
     );
     if (!asset || new URL(asset.url).origin !== "https://www.data.qld.gov.au")
       continue;
-    for (const [at, h] of parseTides(await get(asset.url))) series.set(at, h);
+    for (const [at, h] of parseTides(await get(asset.url), key))
+      series.set(at, h);
   }
   const days = {};
   for (let t = base; t < last; t += day) {
@@ -108,6 +114,7 @@ export async function tides(now) {
     }
     days[new Date(t + 36000000).toISOString().slice(0, 10)] = {
       turns,
+      levels: levels.map((h) => Math.round(h * 1000)),
       hours: levels.filter((_, i) => i % 6 === 0),
       range: +(Math.max(...levels) - Math.min(...levels)).toFixed(3),
     };
@@ -116,16 +123,59 @@ export async function tides(now) {
   return days;
 }
 
-export async function buoyHistory() {
+export async function buoyHistory(onReadings = () => {}) {
   const { parseWaves } = await import("../app/coast.ts");
-  const data = parseWaves(
-    await get(
-      "https://apps.des.qld.gov.au/data-sets/waves/wave-7dayopdata.csv",
-    ),
-    Date.now(),
+  const csv = await get(
+    "https://apps.des.qld.gov.au/data-sets/waves/wave-7dayopdata.csv",
   );
+  const data = parseWaves(csv, Date.now());
+  const { offshoreReadings } = await import("../app/tides.ts");
+  onReadings(offshoreReadings(csv, Date.now()));
   if (!data["4224"].size) throw Error("No Bilinga readings");
   return Object.fromEntries(
     Object.entries(data).map(([id, m]) => [id, [...m]]),
+  );
+}
+
+export function gaugeReading(csv, now) {
+  const lines = csv.trim().split(/\r?\n/);
+  if (
+    lines[1]?.replaceAll(" ", "") !==
+    "Site,Seconds,DateTime,WaterLevel,Prediction,Residual,Latitude,Longitude"
+  )
+    throw Error("Unknown level schema");
+  const values = new Map();
+  for (const l of lines.slice(2)) {
+    const [station, seconds, time, measured, predicted, residual, lat, lon] =
+      l.split(",");
+    if (station !== "tweedsbj") continue;
+    const at = Number(seconds) * 1000;
+    if (
+      at !== Date.parse(time + "+10:00") ||
+      at > now ||
+      now - at > 4 * 3600000 ||
+      !(Math.abs(Number(lat) + 28.1721) <= 0.001) ||
+      !(Math.abs(Number(lon) - 153.5577) <= 0.001)
+    )
+      continue;
+    if (
+      ![measured, predicted, residual].every(
+        (v) => v?.trim() && Number.isFinite(+v) && +v > -2 && +v < 5,
+      ) ||
+      Math.abs(+measured - predicted - residual) > 0.005
+    )
+      continue;
+    values.set(at, +measured);
+  }
+  const at = Math.max(...values.keys());
+  if (!Number.isFinite(at)) throw Error("No recent Tweed level");
+  return { at, height: values.get(at), previous: values.get(at - 3600000) };
+}
+export async function tweedLevel() {
+  return gaugeReading(
+    await get(
+      "https://apps.des.qld.gov.au/data-sets/storm-tides/stdtide-7dayopdata.csv",
+    ),
+    Date.now(),
   );
 }

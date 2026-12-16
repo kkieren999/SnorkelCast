@@ -29,6 +29,7 @@ export type Data = {
   at: number;
   rows: Reading[];
   sun: Record<string, [string, string]>;
+  marinePoint?: string;
   grid: string;
 };
 export const interval = 30 * 60000;
@@ -128,13 +129,14 @@ export async function retrieveGroup(group: Site[]) {
   if (group.some((s) => s.tidal !== tidal)) throw Error("Mixed forecast types");
   const [w, m] = await Promise.all([
     request(group, false),
-    tidal ? undefined : request(group, true),
+    request(group, true).catch(() => undefined),
   ]);
-  return w.map((weather, i) => () => combine(weather, m?.[i]));
+  return w.map((weather, i) => () => combine(weather, m?.[i], tidal));
 }
 function combine(
   w: ReturnType<typeof parse>,
   m?: ReturnType<typeof parse>,
+  tidal = false,
 ): Data {
   const sun: Data["sun"] = {};
   w.daily.time.forEach((d: string, i: number) => {
@@ -151,7 +153,7 @@ function combine(
   if (
     !rows.some(
       (r) =>
-        (!m || r.wave_height != null) &&
+        (tidal || !m || r.wave_height != null) &&
         r.wind_speed_10m != null &&
         r.time.startsWith(today),
     )
@@ -161,6 +163,7 @@ function combine(
     at: Date.now(),
     rows,
     sun,
+    marinePoint: m?.point,
     grid: "Weather " + w.point + (m ? " · Marine " + m.point : ""),
   };
 }

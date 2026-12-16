@@ -1,6 +1,6 @@
 import { discharge, catchmentRain, pair } from "./catchment.mjs";
 import fs from "node:fs";
-import { warnings, tides, buoyHistory } from "./coastal.mjs";
+import { warnings, tides, buoyHistory, tweedLevel } from "./coastal.mjs";
 import { satellite } from "./satellite.mjs";
 const path = process.argv[2];
 const coast = fs.existsSync(path)
@@ -25,8 +25,22 @@ await Promise.all([
   update("discharge", discharge, 6 * 3600000),
   update("catchmentRain", catchmentRain, 2 * 3600000),
   update("pair", pair, 6 * 3600000),
-  update("buoys", buoyHistory, 1500000),
-  update("tides", () => tides(now), 86400000),
+  update(
+    "buoys",
+    () =>
+      buoyHistory((obs) => {
+        coast.offshore = obs;
+      }),
+    coast.offshore ? 1500000 : 0,
+  ),
+  update(
+    "tides",
+    () => tides(now),
+    coast.tides && Object.values(coast.tides)[0]?.levels ? 86400000 : 0,
+  ),
+  update("mooloolaba", () => tides(now, "mooloolaba"), 86400000),
+  update("noosa", () => tides(now, "noosa"), 86400000),
+  update("tweedLevel", tweedLevel, 1500000),
   update("samples", () => satellite(coast.samples), 43200000),
 ]);
 fs.writeFileSync(path, JSON.stringify(coast, null, 2) + "\n");

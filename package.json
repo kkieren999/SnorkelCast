@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test tests/*.ts",
+    "test": "node --test tests/*.ts tests/*.mjs",
     "build": "tsc --noEmit && vite build app --base=/SnorkelCast/site/ --outDir=../site --emptyOutDir && cp site/index.html .",
     "dev": "vite app"
   },
@@ -28,6 +28,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "geotiff": "^3.0.5",
     "prettier": "^3.10.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"

@@ -57,7 +57,7 @@ export function Conditions({
   function item(
     Icon: typeof Wind,
     label: string,
-    key: Exclude<keyof Reading, "time">,
+    key: Exclude<keyof Reading, "time" | "origin" | "offshore">,
     unit: string,
     note = "",
     direction = false,
@@ -71,7 +71,13 @@ export function Conditions({
           {label}
           {note && n != null && <small>{note}</small>}
         </div>
-        <b>{n == null ? "Unavailable" : direction ? dir(n) : n + " " + unit}</b>
+        <b>
+          {n == null
+            ? "Unavailable"
+            : direction
+              ? dir(n)
+              : (key === "wave_height" ? n.toFixed(2) : n) + " " + unit}
+        </b>
         {!direction && n != null && last != null && (
           <small title="Change from previous hour">
             {n > last ? (
@@ -97,7 +103,11 @@ export function Conditions({
         "Wave height",
         "wave_height",
         "m",
-        r.wave_height! < 1 ? "Lower offshore waves" : "Offshore sea state",
+        r.origin === "buoy"
+          ? "Buoy observation"
+          : r.origin === "adjusted"
+            ? "Buoy-adjusted"
+            : "Offshore model",
       )}
       {item(
         Wind,
@@ -171,12 +181,12 @@ export function Conditions({
     </section>
   );
 }
-export function Safety({ s }: { s: Site }) {
+export function Safety({ s, marine }: { s: Site; marine: string }) {
   return (
     <aside id="safety">
       <ShieldAlert />
       <div>
-        <b>Suitability only. Warning and closure status unknown.</b> Check{" "}
+        <b>Suitability only. {marine}. Closure status unknown.</b> Check{" "}
         <a href="https://www.bom.gov.au/qld/warnings/">BOM marine warnings</a>{" "}
         and{" "}
         <a href={"https://beachsafe.org.au/beach/qld/gold-coast/" + s.beach}>
@@ -270,7 +280,7 @@ export function History({
           {day.complete
             ? "Complete hourly scores"
             : "Partial daylight coverage"}{" "}
-          · Offshore grid, local effects unresolved.
+          · Local effects remain unresolved.
         </p>
       </section>
       <details className="card breakdown">
@@ -300,8 +310,8 @@ export function History({
         </p>
         <p>
           {s.description} Directional adjustment reduces wave height and wind
-          speed by up to {Math.round(s.shelter * 100)}%. No local turbidity,
-          discharge or official tide feed. {grid}.
+          speed by up to {Math.round(s.shelter * 100)}%. No direct turbidity or
+          discharge readings. {grid}.
         </p>
       </details>
     </>
@@ -313,8 +323,8 @@ export function Method() {
       <h1>How it works</h1>
       <p>
         SnorkelCast estimates recreational suitability, not safety or visibility
-        in metres. It has not been validated against observed visibility. All
-        conditions are modelled, including recent history.
+        in metres. It has not been validated against observed visibility. The
+        forecast blends models with recent buoy observations.
       </p>
       <h2>From sea state to a score</h2>
       <p>
@@ -367,6 +377,45 @@ export function Method() {
         Unsupported pending local current, access and exposure evidence ·{" "}
         {unsupported}.
       </p>
+      <h2>Local observations</h2>
+      <p>
+        Queensland’s{" "}
+        <a href="https://www.data.qld.gov.au/dataset/coastal-data-system-near-real-time-wave-data">
+          wave buoys
+        </a>{" "}
+        supply significant wave height on the hour. Kirra uses Bilinga, about
+        3.5 km away. Palm Beach uses its own buoy. Three recent hourly
+        differences from the offshore model give a median correction capped at
+        ±0.6 m. It fades with a six-hour decay time and stops after 12 hours.
+        Gaps in the last three readings or a reading older than three hours
+        disable forward correction and lower confidence. Swell and period remain
+        modelled.
+      </p>
+      <p>
+        <a href="https://www.data.qld.gov.au/dataset/gold-coast-seaway-tide-gauge-predicted-interval-data">
+          Maritime Safety Queensland
+        </a>{" "}
+        provides Gold Coast Seaway tide predictions every ten minutes above
+        lowest astronomical tide (LAT). The station is about 27 km from Kirra.
+        Local levels, currents and timing may differ. Tides do not change the
+        score.
+      </p>
+      <p>
+        At Kirra, Sentinel-2 measures water colour over a 400 m square about 1.4
+        km north of the site pin. We compare the median red minus green
+        reflectance divided by their sum with earlier usable scenes. At least
+        80% of pixels must pass water and brightness checks. An index above the
+        upper quartile of at least five earlier scenes flags possible turbidity
+        and reduces confidence for up to 48 hours. Colour alone never increases
+        the score. Clouds, bottom reflectance and glare limit interpretation.
+      </p>
+      <p>
+        The <a href="https://reg.bom.gov.au/rss/">Bureau of Meteorology</a>{" "}
+        Queensland marine feed is checked on a 15-minute schedule. Any listed
+        item pauses recommendations across both reefs pending a fresh empty
+        feed. This broad screen can include other districts. Empty results over
+        an hour old are unknown. Always check the Bureau directly.
+      </p>
       <h2>Data quality and confidence</h2>
       <p>
         <a href="https://open-meteo.com/en/docs">Weather</a> and{" "}
@@ -378,8 +427,8 @@ export function Method() {
         and UV are contextual only.
       </p>
       <p>
-        All weights, thresholds and local adjustments are experimental. Neither
-        reef has real-time verification of access, warnings or closures.
+        All weights, thresholds and local adjustments are experimental. Access
+        and closures remain unverified.
       </p>
     </article>
   );

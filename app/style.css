@@ -1051,3 +1051,69 @@ select {
     font-size: 11px;
   }
 }
+.localpanel {
+  display: flex;
+  gap: 22px;
+  padding: 19px 24px;
+  margin: 18px 0;
+}
+.localpanel > div {
+  flex: 1;
+}
+.localpanel > div + div {
+  padding-left: 22px;
+  border-left: 1px solid var(--border);
+}
+.localpanel h3 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 6px;
+  gap: 8px;
+  font-size: 14px;
+}
+.localpanel svg {
+  color: var(--accent);
+}
+.localpanel strong {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.localpanel small,
+.alert small,
+.alert a {
+  display: block;
+  margin-top: 5px;
+}
+.localpanel summary {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.alert {
+  border: 2px solid #eb784a;
+  margin-top: 0;
+}
+.alert b {
+  font-size: 17px;
+}
+.alert a {
+  font-size: 15px;
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .localpanel {
+    flex-direction: column;
+    gap: 13px;
+    padding: 16px;
+  }
+  .localpanel > div + div {
+    padding: 13px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+  .localpanel strong {
+    font-size: 16px;
+  }
+  .localpanel h3 {
+    margin-bottom: 4px;
+  }
+}

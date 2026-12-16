@@ -1,3 +1,5 @@
+import { Alert, LocalPanel, useCoast } from "./local";
+import { refine, marineStatus, claritySignal, asUTC } from "./coast";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -183,13 +185,36 @@ function App() {
     [page, go] = useState(0),
     [dark, theme] = useState(() => readTheme()),
     [sort, order] = useState("Best window");
-  const { feeds, refresh } = useFeeds();
+  const { feeds, refresh: refreshBase } = useFeeds();
+  const {
+    coast,
+    observations,
+    refresh: refreshLocal,
+    pending,
+    failed,
+  } = useCoast();
+  const refresh = () => {
+    refreshBase();
+    refreshLocal();
+  };
+  const status = marineStatus(coast.marine, now);
+  const blocked = status === "alert" || status === "unconfirmed";
+  const verified = !failed && status === "quiet";
+  const marineText = blocked
+    ? "Marine bulletin · windows paused"
+    : verified
+      ? "No QLD marine items · " + stamp(local(coast.marine!.at)) + " AEST"
+      : "Marine status unknown";
+  const adjusted = feeds.map((v, i) =>
+    v.data ? refine(v.data, observations[sites[i].station], now) : undefined,
+  );
+
   const time = local(now),
     today = time.slice(0, 10),
     hour = +time.slice(11, 13),
     s = sites[index],
     f = feeds[index],
-    data = f.data;
+    data = adjusted[index]?.data;
   const date = selected >= today ? selected : today;
   const calendar = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -207,7 +232,9 @@ function App() {
   }, [today]);
   const lists = feeds.map((v, i) =>
     v.data && now - v.data.at < 86400000
-      ? forecast(sites[i], v.data, today)
+      ? forecast(sites[i], adjusted[i]!.data, today).map((d) =>
+          blocked || pending ? { ...d, window: undefined } : d,
+        )
       : [],
   );
   const days = lists[index],
@@ -217,6 +244,13 @@ function App() {
     a = day?.hours.find((v) => v.h === h),
     p = a?.p,
     n = p?.value;
+  const signal =
+    s.station === "4224" && a
+      ? claritySignal(
+          coast.samples ?? [],
+          Math.max(asUTC(a.r.time), Math.min(now, asUTC(a.r.time) + 3599999)),
+        )
+      : null;
   const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,
     old = data && stale(data, now);
   const next = opportunity(days, today, hour);
@@ -232,9 +266,10 @@ function App() {
     window.scrollTo(0, 0);
   }
   const active = day?.date === today && hour === h;
-  const win = day?.complete
-    ? best(day.hours, day.date === today ? hour + 1 : 0)
-    : undefined;
+  const win =
+    !blocked && !pending && day?.complete
+      ? best(day.hours, day.date === today ? hour + 1 : 0)
+      : undefined;
   const rows = lists.map((list, i) => ({
     list,
     i,
@@ -242,12 +277,16 @@ function App() {
     current: list.find((d) => d.date === today)?.hours.find((a) => a.h === hour)
       ?.p,
   }));
-  const comparable = rows.every(
-    (v) =>
-      v.list.length === 7 &&
-      v.list.every((d) => d.complete) &&
-      !stale(feeds[v.i].data!, now),
-  );
+  const comparable =
+    !blocked &&
+    !pending &&
+    adjusted.every((v) => v?.ready === adjusted[0]?.ready) &&
+    rows.every(
+      (v) =>
+        v.list.length === 7 &&
+        v.list.every((d) => d.complete) &&
+        !stale(feeds[v.i].data!, now),
+    );
   const rank = (v: (typeof rows)[number]) =>
     sort === "Now"
       ? v.current?.value
@@ -312,6 +351,7 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        <Alert feed={coast.marine} now={now} />
         {page === 2 ? (
           <Method />
         ) : page === 1 ? (
@@ -337,7 +377,10 @@ function App() {
               shelter.
             </p>
             {!comparable && (
-              <p>Ranking paused until both forecasts are fresh and complete.</p>
+              <p>
+                Ranking paused. Both forecasts need comparable buoy coverage,
+                fresh complete data and no outstanding marine bulletin.
+              </p>
             )}
             {(comparable
               ? rows.sort((a, b) => (rank(b) ?? -1) - (rank(a) ?? -1))
@@ -355,7 +398,15 @@ function App() {
                     <p>
                       Now {current?.value ?? "—"} · Clarity{" "}
                       {current?.clarity ?? "—"} ·{" "}
-                      {confidence(list[0], today, stale(feeds[i].data!, now))}{" "}
+                      {confidence(
+                        list[0],
+                        today,
+                        stale(feeds[i].data!, now) ||
+                          !adjusted[i]?.ready ||
+                          (i === 0 &&
+                            !!claritySignal(coast.samples ?? [], now)
+                              ?.elevated),
+                      )}{" "}
                       confidence · Updated{" "}
                       {Math.max(
                         0,
@@ -466,10 +517,23 @@ function App() {
                     </div>
                     <div>
                       <h1>{n != null ? labels[band(n)] : "Unavailable"}</h1>
-                      <p>{summary(a)}</p>
+                      <p>
+                        {blocked
+                          ? "Check the Bureau bulletin before planning a trip. This score describes conditions only."
+                          : signal?.elevated
+                            ? "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
+                            : summary(a)}
+                      </p>
                       <div className="confidence">
                         <Signal />
-                        {confidence(day, today, !!old)} confidence
+                        {confidence(
+                          day,
+                          today,
+                          !!old ||
+                            !!signal?.elevated ||
+                            !adjusted[index]?.ready,
+                        )}{" "}
+                        confidence
                         {!a.light && " · Night or twilight"}
                       </div>
                     </div>
@@ -480,16 +544,25 @@ function App() {
                     onClick={() => win && pick(win.start)}
                   >
                     <div>
-                      <Sunrise /> Best window {pos === 0 ? "today" : ""}
+                      <Sunrise />{" "}
+                      {blocked
+                        ? "Marine bulletin"
+                        : pos === 0
+                          ? "Best window today"
+                          : "Best window"}
                     </div>
                     <b>
-                      {old
-                        ? "Stale data"
-                        : win
-                          ? span(win.start)
-                          : day.complete
-                            ? "No window left"
-                            : "Partial data"}
+                      {pending
+                        ? "Checking…"
+                        : blocked
+                          ? "Windows paused"
+                          : old
+                            ? "Stale data"
+                            : win
+                              ? span(win.start)
+                              : day.complete
+                                ? "No window left"
+                                : "Partial data"}
                       {win && !old && <ArrowRight />}
                     </b>
                   </button>
@@ -497,7 +570,7 @@ function App() {
                 <div className="row dates">
                   <h2>7-day forecast</h2>
                   <a className="warning" href="#safety">
-                    Warnings &amp; closures unknown
+                    {marineText}
                   </a>
                   <div className="controls">
                     <button
@@ -566,8 +639,15 @@ function App() {
                     prev={data.rows[data.rows.indexOf(a.r) - 1]}
                   />
                 </div>
-                <Safety s={s} />
-                {next && !old && (
+                <LocalPanel
+                  s={s}
+                  r={a.r}
+                  coast={coast}
+                  buoy={adjusted[index]!}
+                  now={now}
+                />
+                <Safety s={s} marine={marineText} />
+                {next && !old && !blocked && !pending && (
                   <button
                     className="opportunity card"
                     onClick={() => {
@@ -596,8 +676,12 @@ function App() {
             )}
           </>
         )}
-        {(page !== 0 || !a) && <Safety s={s} />}
+        {(page !== 0 || !a) && <Safety s={s} marine={marineText} />}
         <footer>
+          Queensland Government buoy and MSQ tide data · CC BY 4.0 · Contains
+          modified Copernicus Sentinel data via Earth Search · Marine RSS ©
+          Commonwealth of Australia, Bureau of Meteorology
+          <br />
           Model data from <a href="https://open-meteo.com/">Open-Meteo</a> ·
           ECMWF, NOAA, DWD and E.U. Copernicus Marine Service Information (
           <a href="https://doi.org/10.48670/moi-00017">waves</a>,{" "}

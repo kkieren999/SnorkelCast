@@ -1,6 +1,8 @@
 export const sites = [
   {
     name: "Kirra Reef",
+    station: "4224",
+    buoy: "Bilinga",
     lat: -28.163635,
     lon: 153.540308,
     facing: 30,
@@ -13,6 +15,8 @@ export const sites = [
   },
   {
     name: "Palm Beach Reef",
+    station: "4221",
+    buoy: "Palm Beach",
     lat: -28.107383,
     lon: 153.483,
     facing: 75,

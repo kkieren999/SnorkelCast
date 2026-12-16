@@ -20,13 +20,13 @@ jobs:
           import requests,re,io,os,json,concurrent.futures as cf,datetime as dt, csv
           from bs4 import BeautifulSoup as BS
           def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
-          def check(k,url):
+          def check(year):
+           url='https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[('+str(year)+'-01-01T12:00:00Z):1:('+str(year)+('-10-31' if year==2026 else '-12-31')+'T12:00:00Z)][0][(-28.145)][(153.545)]'
            try:
-            r=get(url); t=r.text;out=t[:110]
-            if k.startswith('reef'):out=[a.get('href') for a in BS(t,'html.parser').select('a[href]') if 'reef' in a['href'].lower() or '.pdf' in a['href'].lower()][:30];print('OUT',k,BS(t,'html.parser').get_text(' ',strip=True)[1500:2550])
-            
-            print('OUT',k,r.status_code,len(t),str(out)[:2500])
-           except Exception as e:print('OUT',k,str(e))
-          urls={'reef':'https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/environmental-monitoring/reef-monitoring.html','reef2':'https://web.archive.org/web/20240315093545id_/https://tweedsandbypass.nsw.gov.au/operations/sand-delivery.html','reef3':'https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/publications-interesting-items-and-studies/studies.html'}
-          with cf.ThreadPoolExecutor(5) as pool:list(pool.map(lambda k:check(k,urls[k]),urls))
+            r=requests.get(url,timeout=220)
+            data=[[a[0][:10],round(float(a[-1])*100000)] for a in list(csv.reader(r.text.splitlines()))[2:] if a[-1]!='NaN']
+            print("OUT",year,r.status_code,len(data),r.text[:180])
+            print("DATA",json.dumps(data,separators=(',',':')))
+           except Exception as e:print("OUT",year,str(e))
+          with cf.ThreadPoolExecutor(3) as pool:list(pool.map(check,range(2023,2027)))
           PY

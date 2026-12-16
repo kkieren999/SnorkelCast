@@ -149,7 +149,7 @@ export function Chart({
       <div className="legend">
         <span style={{ visibility: w ? "visible" : "hidden" }}>
           <i />
-          {tidal ? "Best weather" : "Best window"}
+          {tidal ? "Weather window" : "Selected window"}
         </span>
         <span>
           <i />

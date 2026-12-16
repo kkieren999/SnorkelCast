@@ -119,6 +119,7 @@ export function outlook(rows: Reading[], i: number) {
     rain = grade(weighted / 35);
   return {
     value: Math.round(0.45 * wind + 0.2 * gust + 0.35 * rain),
+    parts: [0.45 * wind, 0.2 * gust, 0.35 * rain],
     mm,
     mm24,
   };

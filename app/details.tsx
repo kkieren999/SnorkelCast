@@ -319,7 +319,7 @@ export function History({
           ))}
         </div>
         <p>
-          {day.window && "Best two hours · " + span(day.window.start)}
+          {day.window && "Selected two hours · " + span(day.window.start)}
           <br />
           Largest average reduction · {day.limit}
         </p>
@@ -395,8 +395,14 @@ export function Method() {
       <p>
         Clarity combines history and rain. Surface combines wind and waves. Each
         is rescaled to 100. Comfort is a separate temperature guide. Daylight
-        windows maximise the average of two consecutive full hours between
-        sunrise and sunset. Night scores describe environmental conditions only.
+        windows start with the highest average of two consecutive full daylight
+        hours. The earliest wins a tie. On later updates the selected window
+        stays unless it loses a usable hour or another pair beats it by at least
+        three points on the new forecast. Near-peak periods group consecutive
+        hours within three points of the highest individual daylight score. A
+        close call means multiple pairs are less than three points below the top
+        average. This describes timing uncertainty, separate from data
+        confidence. Night scores describe environmental conditions only.
       </p>
       <p>
         {labels

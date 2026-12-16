@@ -1,0 +1,112 @@
+.plan.card {
+  margin: 14px 0;
+  padding: 0;
+  overflow: hidden;
+}
+.planBody {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 18px 22px;
+}
+.planBody > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 24px;
+}
+.plan h3,
+.plan summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 15px;
+  margin: 0;
+}
+.plan svg,
+.plan button {
+  color: var(--accent);
+}
+.plan button {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plan .ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.plan .ranges button {
+  background: var(--tint);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 16px;
+  text-decoration: none;
+}
+.plan p {
+  margin: 7px 0;
+  line-height: 1.55;
+}
+.plan small,
+.plan details p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.plan details {
+  border-top: 1px solid var(--border);
+  padding: 0 22px;
+  max-height: 430px;
+  overflow: auto;
+}
+.plan details[open] {
+  padding-bottom: 16px;
+}
+.plan summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-size: 14px;
+}
+.plan summary span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.plan summary:after {
+  content: "+";
+  font-size: 18px;
+  color: var(--accent);
+}
+.plan details[open] summary:after {
+  content: "−";
+}
+.revision {
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+.revision > small {
+  display: block;
+}
+.diff {
+  background: var(--bg);
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-top: 7px;
+  line-height: 1.7;
+}
+@media (max-width: 700px) {
+  .planBody {
+    grid-template-columns: 1fr;
+    gap: 13px;
+    padding: 15px;
+  }
+  .planBody > div + div {
+    border: 0;
+    border-top: 1px solid var(--border);
+    padding: 13px 0 0;
+  }
+  .plan details {
+    padding: 0 15px;
+  }
+}

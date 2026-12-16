@@ -29,10 +29,9 @@ jobs:
              import pypdf
              for i,p in enumerate(pypdf.PdfReader(io.BytesIO(r.content)).pages):
               t=' '.join(p.extract_text().split())
-              if i<48 and re.search('visibility|secchi|water clarity',t,re.I):
-               print("OUT",key,i+1,[t[max(m.start()-140,0):m.end()+180] for m in re.finditer('visibility|secchi|water clarity',t,re.I)][:5])
-            else:print('OUT',key,[(a.get_text(strip=True),a['href']) for a in BS(r.text,'html.parser').select('a[href]') if re.search('archive|pdf|monitoring report',a.get_text(strip=True)+a['href'],re.I)][:22])
+              if re.search('secchi|[0-9] (?:May|June|April|July|March)|visibility was|water clarity was',t,re.I):
+               print("OUT",key,i+1,[t[max(m.start()-100,0):m.end()+180] for m in re.finditer('secchi|[0-9] (?:May|June|April|July|March)|visibility was|water clarity was',t,re.I)][:4])
            except Exception as e:print('OUT',key,str(e))
-          paths={"2017":"__data/assets/pdf_file/0006/1199859/Kirra-Reef-2017.pdf","2018":"__data/assets/pdf_file/0005/1199858/KIrra-Reef-Monitoring-Final-2018.pdf","2019":"__data/assets/pdf_file/0012/1199856/Kirra-Reef-Monitoring-Report-2019-Final.pdf","2020":"__data/assets/pdf_file/sep15/environment/2020_Biota_monitoring.pdf","2021":"__data/assets/pdf_file/dec21/environment/2021_Biota_monitoring.pdf","2022":"__data/assets/pdf_file/2023/august/2022_Biota_monitoring.pdf"}
+          paths={"2015":"__data/assets/pdf_file/march21/Kirra-Reef-Biota-Monitoring-2015.pdf","2016":"__data/assets/pdf_file/march21/Kirra-Reef-Biota-Monitoring-2016.pdf","2017":"__data/assets/pdf_file/0006/1199859/Kirra-Reef-2017.pdf","2018":"__data/assets/pdf_file/0005/1199858/KIrra-Reef-Monitoring-Final-2018.pdf","2019":"__data/assets/pdf_file/0012/1199856/Kirra-Reef-Monitoring-Report-2019-Final.pdf","2020":"__data/assets/pdf_file/sep15/environment/2020_Biota_monitoring.pdf","2021":"__data/assets/pdf_file/dec21/environment/2021_Biota_monitoring.pdf","2022":"__data/assets/pdf_file/2023/august/2022_Biota_monitoring.pdf"}
           with cf.ThreadPoolExecutor(3) as pool:list(pool.map(lambda k:scan(k,paths[k]),paths))
           PY

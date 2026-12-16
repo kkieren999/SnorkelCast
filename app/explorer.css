@@ -9,18 +9,6 @@
   font-size: 13px;
   text-shadow: 0 1px 4px #001e38;
 }
-.tidalHero {
-  margin-top: 28px;
-  max-width: 420px;
-  background: #052539b8;
-  padding: 18px;
-  border-radius: 16px;
-}
-.tidalHero p {
-  color: #fff;
-  margin-top: 8px;
-}
-.tidal,
 .spotNote {
   margin-top: 18px;
 }
@@ -29,8 +17,7 @@
   display: block;
   margin-top: 8px;
 }
-.spotNote .row,
-.tidal .row {
+.spotNote .row {
   flex-wrap: wrap;
   gap: 10px;
 }

@@ -5,8 +5,7 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.water small,
-.tidalHero small {
+.water small {
   display: block;
   margin: 5px 0;
   line-height: 1.5;
@@ -56,8 +55,7 @@
 }
 .tideAxis,
 .turns,
-.turns > div,
-.fairWind {
+.turns > div {
   display: flex;
   align-items: center;
 }
@@ -85,28 +83,6 @@
 .turns svg {
   color: var(--accent);
 }
-.hero .tidalHero {
-  max-width: 500px;
-  background: #021f35de;
-}
-.tidalHero small {
-  color: #cef4f6;
-}
-.tidalHero h2 {
-  font-size: 25px;
-  margin-bottom: 4px;
-}
-.tidalHero p {
-  font-size: 16px;
-}
-.fairWind {
-  font-size: 14px;
-  gap: 10px;
-  color: #77f6e1;
-  margin: 10px 0;
-  font-weight: 800;
-  text-align: left;
-}
 @media (max-width: 420px) {
   .turns > div {
     flex-basis: 110px;
@@ -116,9 +92,6 @@
   }
   .turns svg {
     width: 14px;
-  }
-  .tidalHero h2 {
-    font-size: 21px;
   }
   .tideAxis {
     font-size: 10px;

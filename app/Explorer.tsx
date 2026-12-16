@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { sites, regions, matches, mapLink } from "./sites";
 import { band, colors, type Day } from "./model";
-import { clock, stamp } from "./chart";
+
 import "./explorer.css";
 const CoastMap = lazy(() => import("./CoastMap"));
 function read(key: string) {
@@ -413,74 +413,6 @@ export function SiteNote({ index }: { index: number }) {
           Area pins are approximate. Check entry and access locally.
         </small>
       )}
-    </section>
-  );
-}
-export function TidalDay({
-  day,
-  h,
-  pick,
-}: {
-  day: Day;
-  h: number;
-  pick: (h: number) => void;
-}) {
-  const { r, outlook } = day.hours.find((v) => v.h === h)!;
-  const n = (x: number | null, u: string) =>
-    x == null ? "Unavailable" : x + " " + u;
-  return (
-    <section className="card tidal">
-      <div className="row">
-        <h2>Weather at {clock(h)} AEST</h2>
-        <select
-          aria-label="Weather hour"
-          value={h}
-          onChange={(e) => pick(+e.target.value)}
-        >
-          {day.hours.map((a) => (
-            <option value={a.h} key={a.h}>
-              {clock(a.h)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="observations">
-        <div>
-          <h3>Wind</h3>
-          <strong>{n(r.wind_speed_10m, "km/h")}</strong>
-          <small>Gusts {n(r.wind_gusts_10m, "km/h")}</small>
-        </div>
-        <div>
-          <h3>Rain</h3>
-          <strong>{n(r.rain, "mm")}</strong>
-          <small>Air {n(r.temperature_2m, "°C")}</small>
-        </div>
-        <div>
-          <h3>Daylight</h3>
-          <strong>
-            {stamp(day.rise)} – {stamp(day.set)}
-          </strong>
-          <small>UV index {r.uv_index ?? "—"}</small>
-        </div>
-      </div>
-      <p>
-        Prior 24 h · {n(outlook ? +outlook.mm24.toFixed(1) : null, "mm")} ·
-        Prior 72 h · {n(outlook ? +outlook.mm.toFixed(1) : null, "mm")}
-      </p>
-      <small>
-        Modelled rain includes forecast hours. Runoff may affect clarity. Water
-        quality is unverified.
-      </small>
-      <details>
-        <summary>How the wind &amp; rain index works</summary>
-        <p>
-          Higher values mean lighter winds and less recent rainfall. Wind
-          contributes 45%, gusts 20% and recent rain 35%. The weather window
-          compares consecutive daylight hours. Local flow, vessel traffic and
-          visibility are outside this index. Confirm conditions locally before
-          entering.
-        </p>
-      </details>
     </section>
   );
 }

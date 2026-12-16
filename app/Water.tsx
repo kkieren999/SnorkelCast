@@ -1,16 +1,9 @@
 import type { Coast } from "./coast";
 import type { Site } from "./sites";
 import type { Day, Hour } from "./model";
-import { tideAt, phase, weatherWindow, km, buoyKey } from "./tides";
-import { clock, span } from "./chart";
-import {
-  Waves,
-  Thermometer,
-  Navigation,
-  ArrowRight,
-  ArrowUp,
-  ArrowDown,
-} from "lucide-react";
+import { tideAt, phase, km } from "./tides";
+import { clock } from "./chart";
+import { ArrowUp, ArrowDown } from "lucide-react";
 import "./water.css";
 const num = (v: number | null | undefined, unit: string, n = 1) =>
   v == null || !Number.isFinite(v) ? "Unavailable" : v.toFixed(n) + " " + unit;
@@ -27,56 +20,6 @@ const observedAt = (at: number) =>
     timeZone: "Australia/Brisbane",
   }) + " AEST";
 type Selection = { s: Site; coast: Coast; day: Day; a: Hour };
-export function TidalHero({
-  s,
-  day,
-  coast,
-  a,
-  after,
-  pick,
-  paused,
-}: Selection & { after: number; pick: (h: number) => void; paused: boolean }) {
-  const { ref, change, height, turn, tomorrow } = tideAt(
-    s,
-    coast,
-    day.date,
-    a.h,
-  );
-  const window = paused ? undefined : weatherWindow(day, after);
-  return (
-    <div className="tidalHero">
-      <small>
-        {ref.name} · {ref.distance < 2 ? "Nearby" : ref.distance + " km away"}
-        <br />
-        Predicted tide at {clock(a.h)} AEST
-      </small>
-      <h2>
-        {height == null
-          ? "Tide unavailable"
-          : num(height, "m", 2) + " · " + phase(change)}
-      </h2>
-      {turn && (
-        <div>
-          After {clock(a.h)} · {turn.high ? "high" : "low"} {tomorrow ? "tomorrow " : ""}at{" "}
-          {time(turn.minute)} AEST
-        </div>
-      )}
-      <p>
-        Wind &amp; rain index{" "}
-        <b>{a.outlook ? a.outlook.value + "/100" : "unavailable"}</b>
-      </p>
-      {window && (
-        <button className="fairWind" onClick={() => pick(window.start)}>
-          Best weather · {span(window.start)} AEST <ArrowRight />
-        </button>
-      )}
-      <small>
-        {paused ? "Weather windows paused. " : ""}Check local flow and boat
-        traffic. Tide height cannot establish slack water or a safe entry time.
-      </small>
-    </div>
-  );
-}
 export function Water({
   s,
   coast,
@@ -86,7 +29,14 @@ export function Water({
   pick,
   point,
 }: Selection & { now: number; pick: (h: number) => void; point?: string }) {
-  const { ref, day: t, height, change } = tideAt(s, coast, day.date, a.h);
+  const {
+    ref,
+    day: t,
+    height,
+    change,
+    turn,
+    tomorrow,
+  } = tideAt(s, coast, day.date, a.h);
   const fine =
     t?.levels?.length === 144 &&
     t.levels.every((v) => Number.isInteger(v) && v > -2000 && v < 5000);
@@ -98,8 +48,6 @@ export function Water({
   const curve = values
     .map((v, i) => x(i * (fine ? 10 : 60)) + "," + y(v))
     .join(" ");
-  const obs = coast.offshore?.[buoyKey(s)];
-  const live = obs && now >= obs.at && now - obs.at <= 10800000 ? obs : null;
   const gauge = coast.tweedLevel;
   const [lat, lon] = point?.split(",").map(Number) ?? [];
   const r = a.r;
@@ -195,6 +143,12 @@ export function Water({
         <p>No complete tide record for this date.</p>
       )}
       <small>
+        {s.tidal && turn && (
+          <>
+            Next {turn.high ? "high" : "low"} {tomorrow ? "tomorrow " : ""}at{" "}
+            {time(turn.minute)}.{" "}
+          </>
+        )}
         Times in AEST. Drag the chart to change hour. Water levels and timing
         can differ locally. High and low tides do not predict slack water.
       </small>
@@ -205,56 +159,10 @@ export function Water({
             {Number.isFinite(lat) && Number.isFinite(lon)
               ? "Marine grid about " + km(s, lat, lon) + " km away. "
               : "Marine grid unavailable. "}
-            Currents in channels and creeks can differ sharply.
+            Wave period {num(r.wave_period, "s")}. Currents in channels and
+            creeks can differ sharply.
           </small>
-          <div className="observations">
-            <div>
-              <h3>
-                <Waves />
-                Waves
-              </h3>
-              <strong>{num(r.wave_height, "m", 2)}</strong>
-              <small>Period {num(r.wave_period, "s")}</small>
-            </div>
-            <div>
-              <h3>
-                <Navigation />
-                Offshore current
-              </h3>
-              <strong>{num(r.ocean_current_velocity, "km/h", 2)}</strong>
-              <small>
-                {r.ocean_current_direction != null
-                  ? "Towards " + r.ocean_current_direction + "°"
-                  : "Direction unavailable"}
-              </small>
-            </div>
-            <div>
-              <h3>
-                <Thermometer />
-                Sea temperature
-              </h3>
-              <strong>{num(r.sea_surface_temperature, "°C")}</strong>
-              <small>Offshore surface</small>
-            </div>
-          </div>
         </>
-      )}
-      {!s.station && (
-        <p>
-          {live ? (
-            <>
-              <b>
-                {live.name} buoy · {km(s, live.lat, live.lon)} km away
-              </b>{" "}
-              · {observedAt(live.at)}
-              <br />
-              Measured waves {num(live.hs, "m", 2)} · Water{" "}
-              {num(live.sst, "°C")}
-            </>
-          ) : (
-            "Recent offshore buoy readings unavailable."
-          )}
-        </p>
       )}
       {(s.region === 2 || s.name === "Snapper Rocks") && (
         <p>

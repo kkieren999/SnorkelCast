@@ -1,4 +1,4 @@
-import { offshoreReadings } from "./tides";
+import { offshoreReadings, buoyKey, km } from "./tides";
 import { useEffect, useState, useRef } from "react";
 import { Satellite, RadioTower, Anchor, ShieldAlert } from "lucide-react";
 import {
@@ -178,32 +178,69 @@ export function LocalPanel({
   buoy: ReturnType<typeof refine>;
   now: number;
 }) {
-  const signal = claritySignal(
-    coast.samples ?? [],
-    Math.max(asUTC(r.time), Math.min(now, asUTC(r.time) + 3599999)),
-  );
+  const obs = coast.offshore?.[buoyKey(s)];
+  const live = obs && now >= obs.at && now - obs.at <= 10800000 ? obs : null;
+  const signal =
+    s.station === "4224"
+      ? claritySignal(
+          coast.samples ?? [],
+          Math.max(asUTC(r.time), Math.min(now, asUTC(r.time) + 3599999)),
+        )
+      : null;
   const scene = signal?.latest;
   return (
     <div className="card localpanel">
-      <div>
-        <h3>
-          <RadioTower />
-          {s.buoy} buoy · Latest hour
-        </h3>
-        <strong>
-          {buoy.value != null ? buoy.value.toFixed(2) + " m" : "Unavailable"}{" "}
-          {buoy.value != null && !buoy.live && "· stale"}
-        </strong>
-        <small>
-          {buoy.value != null && "Measured " + dateTime(buoy.at) + " AEST · "}
-          {r.origin === "buoy"
-            ? "Observed hour"
-            : r.origin === "adjusted"
-              ? "Corrected from " + r.offshore + " m offshore"
-              : "Offshore model for this hour"}
-        </small>
-      </div>
-      {s.station === "4224" && (
+      {!s.station ? (
+        <div>
+          <h3>
+            <RadioTower />
+            {live
+              ? live.name + " buoy · " + km(s, live.lat, live.lon) + " km away"
+              : "Offshore buoy"}
+          </h3>
+          <strong>{live ? live.hs.toFixed(2) + " m" : "Unavailable"}</strong>
+          <small>
+            {live
+              ? "Measured " +
+                dateTime(live.at) +
+                " AEST" +
+                (live.sst != null ? " · " + live.sst.toFixed(1) + " °C" : "")
+              : "No reading within the past three hours"}
+          </small>
+        </div>
+      ) : (
+        <div>
+          <h3>
+            <RadioTower />
+            {s.buoy} buoy · Latest hour
+          </h3>
+          <strong>
+            {buoy.value != null ? buoy.value.toFixed(2) + " m" : "Unavailable"}{" "}
+            {buoy.value != null && !buoy.live && "· stale"}
+          </strong>
+          <small>
+            {buoy.value != null && "Measured " + dateTime(buoy.at) + " AEST · "}
+            {r.origin === "buoy"
+              ? "Observed hour"
+              : r.origin === "adjusted"
+                ? "Corrected from " + r.offshore + " m offshore"
+                : "Offshore model for this hour"}
+          </small>
+        </div>
+      )}
+      {s.station !== "4224" ? (
+        <div>
+          <h3>
+            <Satellite />
+            Nearshore colour
+          </h3>
+          <strong>No local imagery</strong>
+          <small>
+            Satellite colour and offshore comparisons are unavailable for this
+            spot.
+          </small>
+        </div>
+      ) : (
         <div>
           <h3>
             <Satellite />

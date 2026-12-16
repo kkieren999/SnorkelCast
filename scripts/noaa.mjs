@@ -46,6 +46,7 @@ for (const [start, end, stride] of windows) {
     .slice(2)) {
     const [time, alt, lat, lon, k] = row.split(",");
     const day = time.slice(0, 10);
+    if (scenes && day !== start) continue;
     if (day < start || day > end || day <= results.at(-1)?.[0])
       throw Error(row);
     if (k === "NaN") continue;

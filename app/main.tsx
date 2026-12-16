@@ -1,5 +1,7 @@
 import { localFeed, warningGroups } from "./areas";
-import { weatherWindow, tideAt, phase } from "./tides";
+import { usePlans } from "./usePlans";
+import { Planning } from "./Planning";
+import { tideAt, phase } from "./tides";
 import { RegionalClarity, WeatherHistory } from "./Regional";
 import { Water } from "./Water";
 import { Explorer, lastSite, save, SiteNote } from "./Explorer";
@@ -198,7 +200,13 @@ function Score({ n }: { n: number | null }) {
 function opportunity(days: Day[], today: string, h: number) {
   return days
     .filter((d) => d.complete)
-    .map((d) => ({ d, w: best(d.hours, d.date === today ? h + 1 : 0) }))
+    .map((d) => ({
+      d,
+      w:
+        d.window && (d.date !== today || d.window.start > h)
+          ? d.window
+          : best(d.hours, d.date === today ? h + 1 : 0),
+    }))
     .filter((v) => v.w)
     .sort((a, b) => b.w.avg - a.w.avg)[0];
 }
@@ -279,8 +287,15 @@ function App() {
     () => adjusted.map((v, i) => (v ? forecast(sites[i], v.data, today) : [])),
     [adjusted, today],
   );
+  const times = useMemo(() => feeds.map((f) => f.data?.at ?? 0), [feeds]);
+  const { plans, memory } = usePlans(raw, today, times);
   const lists = raw.map((days, i) =>
-    !feeds[i].data || now - feeds[i].data!.at >= 86400000 ? [] : days,
+    !feeds[i].data || now - feeds[i].data!.at >= 86400000
+      ? []
+      : days.map((d, j) => ({
+          ...d,
+          window: sites[i].tidal ? undefined : plans[i][j].result.pick,
+        })),
   );
   const eligible = (i: number) =>
     !!feeds[i].data &&
@@ -299,14 +314,19 @@ function App() {
   const days = lists[index],
     day = days.find((d) => d.date === date) ?? days[0],
     pos = days.indexOf(day),
-    h = chosen ?? (day?.date === today ? hour : (day?.window?.start ?? 12)),
+    h =
+      chosen ??
+      (day?.date === today
+        ? hour
+        : (plans[index]?.[pos]?.result.pick?.start ?? 12)),
     a = day?.hours.find((v) => v.h === h),
     p = a?.p,
     n = s.tidal ? a?.outlook?.value : p?.value;
   const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,
     old = data && stale(data, now);
   const tide = s.tidal && a ? tideAt(s, coast, day.date, h) : null;
-  const weather = s.tidal && day ? weatherWindow(day, 0) : undefined;
+  const selectedPlan = plans[index]?.[pos];
+  const weather = s.tidal ? selectedPlan?.result.pick : undefined;
   const signal =
     s.station === "4224" && a
       ? claritySignal(
@@ -682,7 +702,13 @@ function App() {
                   >
                     <div>
                       <Sunrise />{" "}
-                      {s.tidal ? "Best weather" : "Best predicted window"}
+                      {selectedPlan?.result.peak?.start !== win?.start
+                        ? s.tidal
+                          ? "Selected weather"
+                          : "Selected window"
+                        : s.tidal
+                          ? "Best weather"
+                          : "Best predicted window"}
                       {old
                         ? " · Stale"
                         : elapsed
@@ -716,6 +742,16 @@ function App() {
                       ? "Warnings unverified. Check the Bureau before making plans."
                       : "Always check local hazards before entry."}
                 </p>
+                {selectedPlan && (
+                  <Planning
+                    key={selectedPlan.key}
+                    result={selectedPlan.result}
+                    history={selectedPlan.history}
+                    tidal={s.tidal}
+                    pick={pick}
+                    memory={memory}
+                  />
+                )}
                 <div className="row dates">
                   <h2>7-day forecast</h2>
                   <a className="warning" href="#safety">

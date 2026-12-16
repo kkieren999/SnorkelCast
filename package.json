@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "test": "node --test tests/*.ts",
-    "build": "tsc --noEmit && vite build app --base=/SnorkelCast/ --outDir=../site --emptyOutDir && cp site/index.html .",
+    "build": "tsc --noEmit && vite build app --base=/SnorkelCast/site/ --outDir=../site --emptyOutDir && cp site/index.html .",
     "dev": "vite app"
   },
   "repository": {

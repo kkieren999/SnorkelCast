@@ -3009,17 +3009,18 @@
     }
   },
   "marine": {
-    "at": 1797418015000,
+    "at": 1797418612000,
     "items": [
       {
         "title": "16/19:19 EST \n                Cancellation of Severe Thunderstorm Warning - Southeast Queensland\n            \nfor \n                Somerset, Sunshine Coast and Moreton Bay Council Areas.",
-        "link": "http://reg.bom.gov.au/products/IDQ21035.shtml"
+        "link": "http://reg.bom.gov.au/products/IDQ21035.shtml",
+        "issued": 1797412795000
       }
     ]
   },
   "samplesAt": 1797389444714,
   "tidesAt": 1797404837750,
-  "marineAt": 1797418082191,
+  "marineAt": 1797418756318,
   "buoys": {
     "4221": [
       [
@@ -4817,15 +4818,22 @@
   },
   "pairAt": 1797418087763,
   "nswMarine": {
-    "at": 1797418015000,
+    "at": 1797418612000,
     "items": [
       {
         "title": "16/16:05 EDT Marine Wind Warning Summary for New South Wales",
-        "link": "http://reg.bom.gov.au/nsw/warnings/marinewind.shtml"
+        "link": "http://reg.bom.gov.au/nsw/warnings/marinewind.shtml",
+        "issued": 1797397514000,
+        "wind": [
+          {
+            "label": "Strong Wind Warning",
+            "areas": "Eden Coast"
+          }
+        ]
       }
     ]
   },
-  "nswMarineAt": 1797418082189,
+  "nswMarineAt": 1797418756640,
   "offshore": {
     "4": {
       "at": 1797411600000,

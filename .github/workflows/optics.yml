@@ -14,22 +14,25 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - run: pip install -q requests beautifulsoup4 
+      - run: pip install -q requests beautifulsoup4 pypdf
       - run: |
           python - <<'PY'
           import requests,re,io,os,json,concurrent.futures as cf,datetime as dt, csv
           from bs4 import BeautifulSoup as BS
           def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
-          def check(q):
-           year=2023+q//4
-           start=dt.date(year,q%4*3+1,1)
-           end=min((start+dt.timedelta(days=94)).replace(day=1)-dt.timedelta(days=1),dt.date(2026,10,31))
-           url='https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[('+str(start)+'T12:00:00Z):1:('+str(end)+'T12:00:00Z)][0][(-28.145)][(153.545)]'
+          def scan(key,path):
            try:
-            r=requests.get(url,timeout=110)
-            data=[[a[0][:10],round(float(a[-1])*100000)] for a in list(csv.reader(r.text.splitlines()))[2:] if a[-1]!='NaN']
-            print("OUT",q,r.status_code,len(data),r.text[:180])
-            print("DATA",json.dumps(data,separators=(',',':')))
-           except Exception as e:print("OUT",year,str(e))
-          with cf.ThreadPoolExecutor(3) as pool:list(pool.map(check,range(16)))
+            url='https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/'+path
+            r=requests.get(url,timeout=100)
+            print('OUT',key,r.status_code,len(r.content),r.url)
+            if r.content.startswith(b'%PDF'):
+             import pypdf
+             for i,p in enumerate(pypdf.PdfReader(io.BytesIO(r.content)).pages):
+              t=' '.join(p.extract_text().split())
+              if i<48 and re.search('visibility|secchi|water clarity',t,re.I):
+               print("OUT",key,i+1,[t[max(m.start()-140,0):m.end()+180] for m in re.finditer('visibility|secchi|water clarity',t,re.I)][:5])
+            else:print('OUT',key,[(a.get_text(strip=True),a['href']) for a in BS(r.text,'html.parser').select('a[href]') if re.search('archive|pdf|monitoring report',a.get_text(strip=True)+a['href'],re.I)][:22])
+           except Exception as e:print('OUT',key,str(e))
+          paths={"2017":"__data/assets/pdf_file/0006/1199859/Kirra-Reef-2017.pdf","2018":"__data/assets/pdf_file/0005/1199858/KIrra-Reef-Monitoring-Final-2018.pdf","2019":"__data/assets/pdf_file/0012/1199856/Kirra-Reef-Monitoring-Report-2019-Final.pdf","2020":"__data/assets/pdf_file/sep15/environment/2020_Biota_monitoring.pdf","2021":"__data/assets/pdf_file/dec21/environment/2021_Biota_monitoring.pdf","2022":"__data/assets/pdf_file/2023/august/2022_Biota_monitoring.pdf"}
+          with cf.ThreadPoolExecutor(3) as pool:list(pool.map(lambda k:scan(k,paths[k]),paths))
           PY

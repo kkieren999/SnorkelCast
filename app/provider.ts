@@ -24,7 +24,7 @@ const marine = {
 export type Reading = Record<
   keyof typeof weather | keyof typeof marine,
   number | null
-> & { time: string };
+> & { time: string; offshore?: number; origin?: string };
 export type Data = {
   at: number;
   rows: Reading[];

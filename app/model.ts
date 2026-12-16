@@ -150,7 +150,7 @@ export function forecast(s: Site, data: Data, today: string) {
         set,
         peak: vals.length ? Math.max(...vals) : null,
         average: Math.round(mean(vals)),
-        window: best(hours),
+        window: best(hours) as ReturnType<typeof best> | undefined,
         trend: change > 4 ? "Improving" : change < -4 ? "Declining" : "Steady",
         limit: factors[losses.indexOf(Math.max(...losses))],
         complete: hours.length === 24 && hours.every((a) => a.p),

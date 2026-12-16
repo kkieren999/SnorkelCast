@@ -133,7 +133,7 @@ export function Chart({
         </div>
       </div>
       <div className="legend">
-        <span>
+        <span style={{ visibility: w ? "visible" : "hidden" }}>
           <i />
           Best window
         </span>

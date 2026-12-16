@@ -110,7 +110,7 @@ test("daylight peak and two full consecutive hours exclude twilight", () => {
   const [d] = forecast(s, data, date);
   assert.equal(d.peak, 75);
   assert.equal(d.average, 75);
-  assert.equal(d.window.start, 6);
+  assert.equal(d.window!.start, 6);
   assert.equal(best(d.hours, 17), undefined);
   assert.equal(confidence(d, date, false), "Moderate");
   assert.equal(confidence(d, date, true), "Low");

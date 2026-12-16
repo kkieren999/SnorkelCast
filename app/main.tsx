@@ -1,3 +1,4 @@
+import { unsettled } from "./optics";
 import { RunoffPanel } from "./RunoffPanel";
 import { evidence } from "./runoff";
 import { Alert, LocalPanel, useCoast } from "./local";
@@ -538,7 +539,7 @@ function App() {
                             : signal?.elevated
                               ? "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
                               : info && p
-                                ? (p.parts[1] < 60
+                                ? (p.parts[1] < 60 || unsettled(p)
                                     ? "Recent waves may keep sand suspended."
                                     : p.parts[2] < 60
                                       ? "Wind may make the surface choppy."
@@ -673,7 +674,9 @@ function App() {
                   buoy={adjusted[index]!}
                   now={now}
                 />
-                {info && <RunoffPanel info={info} time={a.r.time} />}
+                {info && (
+                  <RunoffPanel conditions={a.p} info={info} time={a.r.time} />
+                )}
                 <Safety s={s} marine={marineText} />
                 {next && !old && !blocked && !pending && (
                   <button

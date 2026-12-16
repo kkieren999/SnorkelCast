@@ -476,8 +476,8 @@ export function Method() {
         Queensland and NSW marine feeds are scheduled for checks every five
         minutes. This page requests updates every minute while visible. Warnings
         are matched by coastal waters, council or forecast district. A warning
-        for part of an area can cover fewer spots than shown. Unknown boundaries
-        pause recommendations as a precaution. Feeds older than 20 minutes
+        for part of an area can cover fewer spots than shown. Warning status
+        never changes predicted windows or rankings. Feeds older than 20 minutes
         cannot clear warnings. Updates can be delayed. Always check the Bureau
         directly.
       </p>

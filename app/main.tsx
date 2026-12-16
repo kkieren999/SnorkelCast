@@ -229,8 +229,6 @@ function App() {
   );
   const feed = localWarnings[index];
   const status = marineStatus(feed, now);
-  const pause = (i: number) =>
-    pending || marineStatus(localWarnings[i], now) !== "quiet";
   const blocked = status === "alert" || status === "unconfirmed";
   const verified = status === "quiet";
   const marineText = pending
@@ -238,7 +236,7 @@ function App() {
     : blocked
       ? status === "unconfirmed"
         ? "Previous warning · check Bureau"
-        : "Warning check · windows paused"
+        : "Local warning · check Bureau"
       : verified
         ? "No local warnings listed · " + stamp(local(feed!.at)) + " AEST"
         : feed
@@ -282,14 +280,9 @@ function App() {
     [adjusted, today],
   );
   const lists = raw.map((days, i) =>
-    !feeds[i].data || now - feeds[i].data!.at >= 86400000
-      ? []
-      : pause(i) || stale(feeds[i].data!, now)
-        ? days.map((d) => ({ ...d, window: undefined }))
-        : days,
+    !feeds[i].data || now - feeds[i].data!.at >= 86400000 ? [] : days,
   );
   const eligible = (i: number) =>
-    !pause(i) &&
     !!feeds[i].data &&
     !stale(feeds[i].data!, now) &&
     !!feeds[i].data?.marinePoint &&
@@ -313,10 +306,7 @@ function App() {
   const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,
     old = data && stale(data, now);
   const tide = s.tidal && a ? tideAt(s, coast, day.date, h) : null;
-  const weather =
-    s.tidal && day && !old && !pause(index)
-      ? weatherWindow(day, pos === 0 ? hour + 1 : 0)
-      : undefined;
+  const weather = s.tidal && day ? weatherWindow(day, 0) : undefined;
   const signal =
     s.station === "4224" && a
       ? claritySignal(
@@ -341,11 +331,9 @@ function App() {
     window.scrollTo(0, 0);
   }
   const active = day?.date === today && hour === h;
-  const win = s.tidal
-    ? weather
-    : verified && !pending && day?.complete
-      ? best(day.hours, day.date === today ? hour + 1 : 0)
-      : undefined;
+  const win = s.tidal ? weather : day?.window;
+  const elapsed = day?.date === today && win && win.start + 2 <= hour;
+  const ongoing = day?.date === today && win && win.start <= hour && !elapsed;
   const rows = lists.map((list, i) => ({
     list,
     i,
@@ -456,11 +444,11 @@ function App() {
                   <small>
                     {regions[sites[i].region]} · {sites[i].access}
                   </small>
-                  {pause(i) && (
+                  {marineStatus(localWarnings[i], now) !== "quiet" && (
                     <p>
                       {marineStatus(localWarnings[i], now) === "alert"
-                        ? "Warning check · windows paused"
-                        : "Local warnings unverified · windows paused"}
+                        ? "Local warning · check Bureau"
+                        : "Local warnings unverified · check Bureau"}
                     </p>
                   )}
                   {sites[i].tidal ? (
@@ -489,7 +477,7 @@ function App() {
                       {feeds[i].error ||
                         (!list.length
                           ? "Waiting for data"
-                          : "Check data freshness and local warnings. Ranking paused.")}
+                          : "Incomplete or stale forecast. Ranking paused.")}
                     </p>
                   ) : list.length ? (
                     <>
@@ -647,8 +635,6 @@ function App() {
                                 " m · " +
                                 phase(tide.change)}
                           </>
-                        ) : blocked ? (
-                          "Check the Bureau bulletin before planning a trip. This score describes conditions only."
                         ) : info?.concern ? (
                           info.message
                         ) : signal?.elevated ? (
@@ -691,42 +677,45 @@ function App() {
                   </div>
                   <button
                     className="window"
-                    disabled={!win || old}
+                    disabled={!win}
                     onClick={() => win && pick(win.start)}
                   >
                     <div>
                       <Sunrise />{" "}
-                      {blocked
-                        ? "Marine bulletin"
-                        : s.tidal
-                          ? "Best weather"
-                          : pos === 0
-                            ? "Best window today"
-                            : "Best window"}
+                      {s.tidal ? "Best weather" : "Best predicted window"}
+                      {old
+                        ? " · Stale"
+                        : elapsed
+                          ? " · Past"
+                          : ongoing
+                            ? " · Now"
+                            : ""}
                     </div>
                     <b>
-                      {pending
-                        ? "Checking…"
-                        : blocked
-                          ? "Windows paused"
-                          : !verified
-                            ? "Check warnings"
-                            : old
-                              ? "Stale data"
-                              : win
-                                ? span(win.start)
-                                : (
-                                      s.tidal
-                                        ? day.hours.length === 24 &&
-                                          day.hours.every((v) => v.outlook)
-                                        : day.complete
-                                    )
-                                  ? "No window left"
-                                  : "Partial data"}
-                      {win && !old && <ArrowRight />}
+                      {win ? span(win.start) : "Insufficient data"}
+                      {win && <ArrowRight />}
                     </b>
                   </button>
                 </section>
+                <p className="windowNote">
+                  {s.tidal
+                    ? "Wind and rain only."
+                    : "Predicted conditions only."}{" "}
+                  {old
+                    ? "Forecast overdue. "
+                    : win &&
+                        !(s.tidal
+                          ? day.hours.length === 24 &&
+                            day.hours.every((v) => v.outlook)
+                          : day.complete)
+                      ? "Partial forecast. "
+                      : ""}
+                  {blocked
+                    ? "Check the Bureau warning before making plans."
+                    : !verified
+                      ? "Warnings unverified. Check the Bureau before making plans."
+                      : "Always check local hazards before entry."}
+                </p>
                 <div className="row dates">
                   <h2>7-day forecast</h2>
                   <a className="warning" href="#safety">
@@ -848,7 +837,7 @@ function App() {
                   />
                 )}
                 <Safety s={s} marine={marineText} />
-                {next && !old && !blocked && !pending && (
+                {next && !old && (
                   <button
                     className="opportunity card"
                     onClick={() => {
@@ -858,7 +847,7 @@ function App() {
                   >
                     <Clock3 />{" "}
                     <div>
-                      Best upcoming window
+                      Best upcoming forecast
                       <b>
                         {fmt(next.d.date)}{" "}
                         <span style={{ whiteSpace: "nowrap" }}>

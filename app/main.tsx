@@ -410,6 +410,7 @@ function App() {
                         today,
                         stale(feeds[i].data!, now) ||
                           !adjusted[i]?.ready ||
+                          (i === 0 && unsettled(current ?? null)) ||
                           (i === 0 &&
                             evidence(
                               coast,
@@ -558,6 +559,7 @@ function App() {
                           !!old ||
                             !!signal?.elevated ||
                             !!info?.concern ||
+                            (!!info && unsettled(a.p)) ||
                             !adjusted[index]?.ready,
                         )}{" "}
                         confidence

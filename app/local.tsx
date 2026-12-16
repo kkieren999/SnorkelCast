@@ -159,7 +159,7 @@ export function LocalPanel({
     prior = h ? t?.hours[h - 1] : undefined;
   const signal = claritySignal(
     coast.samples ?? [],
-    Math.min(now, asUTC(r.time) + 3599999),
+    Math.max(asUTC(r.time), Math.min(now, asUTC(r.time) + 3599999)),
   );
   const scene = signal?.latest;
   return (
@@ -167,7 +167,7 @@ export function LocalPanel({
       <div>
         <h3>
           <RadioTower />
-          {s.buoy} buoy
+          {s.buoy} buoy · Latest hour
         </h3>
         <strong>
           {buoy.value != null ? buoy.value.toFixed(2) + " m" : "Unavailable"}{" "}

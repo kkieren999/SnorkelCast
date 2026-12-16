@@ -71,7 +71,13 @@ export function Conditions({
           {label}
           {note && n != null && <small>{note}</small>}
         </div>
-        <b>{n == null ? "Unavailable" : direction ? dir(n) : n + " " + unit}</b>
+        <b>
+          {n == null
+            ? "Unavailable"
+            : direction
+              ? dir(n)
+              : (key === "wave_height" ? n.toFixed(2) : n) + " " + unit}
+        </b>
         {!direction && n != null && last != null && (
           <small title="Change from previous hour">
             {n > last ? (

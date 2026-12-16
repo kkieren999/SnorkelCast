@@ -248,7 +248,7 @@ function App() {
     s.station === "4224" && a
       ? claritySignal(
           coast.samples ?? [],
-          Math.min(now, asUTC(a.r.time) + 3599999),
+          Math.max(asUTC(a.r.time), Math.min(now, asUTC(a.r.time) + 3599999)),
         )
       : null;
   const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,

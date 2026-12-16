@@ -1,5 +1,7 @@
 # SnorkelCast
 
+[Kirra visibility study](docs/optics.md) · Professional field surveys, a NOAA blue light model, comparison of 24 and 48 hour recovery, and [275 months of sand delivery records](docs/pumping.csv).
+
 [Kirra water clarity audit and reproducible results](docs/clarity.md) · 164 matched satellite dates. New catchment and paired imagery signals affect confidence. The time split did not justify changing the numerical weights. The screenshots below show the earlier dashboard.
 
 [Open the Gold Coast forecast](https://kkieren999.github.io/SnorkelCast/)

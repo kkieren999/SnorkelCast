@@ -47,6 +47,7 @@ export function wave(s: Site, r: Reading) {
   return { height, stress: clamp(energy / 22) };
 }
 export function score(s: Site, rows: Reading[]) {
+  if (s.tidal) return null;
   const r = rows.at(-1);
   if (
     !r ||

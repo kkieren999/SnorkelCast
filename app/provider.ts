@@ -49,11 +49,11 @@ export function local(now: number) {
   );
   return p.year + "-" + p.month + "-" + p.day + "T" + p.hour + ":" + p.minute;
 }
-async function request(s: Site, sea: boolean) {
+async function request(group: Site[], sea: boolean) {
   const fields = sea ? marine : weather;
   const params = new URLSearchParams({
-    latitude: String(s.lat),
-    longitude: String(s.lon),
+    latitude: group.map((s) => s.lat).join(","),
+    longitude: group.map((s) => s.lon).join(","),
     hourly: Object.keys(fields).join(","),
     ...(!sea && { daily: "sunrise,sunset" }),
     past_days: "7",
@@ -76,7 +76,16 @@ async function request(s: Site, sea: boolean) {
         ? "Request limit reached. Please wait before retrying."
         : "Open-Meteo returned " + res.status,
     );
-  const j = await res.json();
+  const payload = await res.json();
+  const values = Array.isArray(payload) ? payload : [payload];
+  if (values.length !== group.length) throw Error("Incomplete location batch");
+  return values.map((j, i) => {
+    if (j.location_id != null && j.location_id !== i)
+      throw Error("Unexpected site order");
+    return parse(j, fields);
+  });
+}
+function parse(j: any, fields: typeof weather | typeof marine) {
   if (j.timezone !== zone || !Array.isArray(j.hourly?.time))
     throw Error("Unexpected forecast format");
   const map = new Map<string, Record<string, number | null>>();
@@ -112,7 +121,21 @@ async function request(s: Site, sea: boolean) {
   };
 }
 export async function retrieve(s: Site): Promise<Data> {
-  const [w, m] = await Promise.all([request(s, false), request(s, true)]);
+  return (await retrieveGroup([s]))[0]();
+}
+export async function retrieveGroup(group: Site[]) {
+  const tidal = group[0].tidal;
+  if (group.some((s) => s.tidal !== tidal)) throw Error("Mixed forecast types");
+  const [w, m] = await Promise.all([
+    request(group, false),
+    tidal ? undefined : request(group, true),
+  ]);
+  return w.map((weather, i) => () => combine(weather, m?.[i]));
+}
+function combine(
+  w: ReturnType<typeof parse>,
+  m?: ReturnType<typeof parse>,
+): Data {
   const sun: Data["sun"] = {};
   w.daily.time.forEach((d: string, i: number) => {
     const a = w.daily.sunrise[i],
@@ -123,21 +146,21 @@ export async function retrieve(s: Site): Promise<Data> {
   if (!sun[today]) throw Error("Missing daylight hours for today");
   const rows = Array.from(
     w.map,
-    ([time, r]) => ({ time, ...r, ...m.map.get(time) }) as Reading,
+    ([time, r]) => ({ time, ...r, ...m?.map.get(time) }) as Reading,
   ).sort((a, b) => a.time.localeCompare(b.time));
   if (
     !rows.some(
       (r) =>
-        r.wave_height != null &&
+        (!m || r.wave_height != null) &&
         r.wind_speed_10m != null &&
         r.time.startsWith(today),
     )
   )
-    throw Error("No current matching marine and weather data");
+    throw Error("No current forecast data");
   return {
     at: Date.now(),
     rows,
     sun,
-    grid: "Weather " + w.point + " · Marine " + m.point,
+    grid: "Weather " + w.point + (m ? " · Marine " + m.point : ""),
   };
 }

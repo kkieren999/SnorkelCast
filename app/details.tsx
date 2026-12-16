@@ -1,3 +1,4 @@
+import { unsettled, alternateClarity } from "./optics";
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -250,12 +251,19 @@ export function History({
           <small>Selected hour</small>
         </div>
         <p>
-          {p.parts[1] < 60
+          {p.parts[1] < 60 || (s.station === "4224" && unsettled(p))
             ? "Recent wave energy may still be keeping sand suspended."
             : "Recent wave energy suggests less disruption to clarity."}{" "}
           Each disturbance loses about 63% of its influence after {s.recovery}{" "}
           hours.
         </p>
+        {s.station === "4224" && (
+          <p>
+            Clarity potential is {p.clarity}/100 with 24-hour recovery and{" "}
+            {alternateClarity(p) ?? "—"}/100 with 48-hour recovery. A slower
+            response can delay both clearing and clouding.
+          </p>
+        )}
       </section>
       <section className="card more">
         <h2>
@@ -427,8 +435,10 @@ export function Method() {
         measures. The clarity component therefore keeps its existing weights and
         has low confidence. Satellite contrast above either historical upper
         quartile, 20 mm of modelled rain in 72 hours at Kirra or near Uki, or a
-        Tweed daily mean of 10 m³/s at Uki lowers overall confidence. Sand
-        delivery dates are unavailable.{" "}
+        Tweed daily mean of 10 m³/s at Uki lowers overall confidence. We also
+        lower confidence when a slower recovery model disagrees about whether
+        wave history is good. Monthly sand records end in January 2024. Today's
+        pumping status is unknown.{" "}
         <a href="https://github.com/kkieren999/SnorkelCast/blob/main/docs/clarity.md">
           See the audit and limitations
         </a>

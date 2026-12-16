@@ -1,3 +1,5 @@
+import { RunoffPanel } from "./RunoffPanel";
+import { evidence } from "./runoff";
 import { Alert, LocalPanel, useCoast } from "./local";
 import { refine, marineStatus, claritySignal, asUTC } from "./coast";
 import { useEffect, useState, useRef } from "react";
@@ -251,6 +253,10 @@ function App() {
           Math.max(asUTC(a.r.time), Math.min(now, asUTC(a.r.time) + 3599999)),
         )
       : null;
+  const info =
+    s.station === "4224" && a
+      ? evidence(coast, a.r.time, now, p?.rain72 ?? null)
+      : null;
   const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,
     old = data && stale(data, now);
   const next = opportunity(days, today, hour);
@@ -404,6 +410,13 @@ function App() {
                         stale(feeds[i].data!, now) ||
                           !adjusted[i]?.ready ||
                           (i === 0 &&
+                            evidence(
+                              coast,
+                              time.slice(0, 13) + ":00",
+                              now,
+                              current?.rain72 ?? null,
+                            ).concern) ||
+                          (i === 0 &&
                             !!claritySignal(coast.samples ?? [], now)
                               ?.elevated),
                       )}{" "}
@@ -520,9 +533,21 @@ function App() {
                       <p>
                         {blocked
                           ? "Check the Bureau bulletin before planning a trip. This score describes conditions only."
-                          : signal?.elevated
-                            ? "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
-                            : summary(a)}
+                          : info?.concern
+                            ? info.message
+                            : signal?.elevated
+                              ? "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
+                              : info && p
+                                ? (p.parts[1] < 60
+                                    ? "Recent waves may keep sand suspended."
+                                    : p.parts[2] < 60
+                                      ? "Wind may make the surface choppy."
+                                      : "Wave and wind scores are separate from clarity.") +
+                                  " " +
+                                  (info.incomplete
+                                    ? "Runoff data is incomplete."
+                                    : "Clarity remains uncertain.")
+                                : summary(a)}
                       </p>
                       <div className="confidence">
                         <Signal />
@@ -531,6 +556,7 @@ function App() {
                           today,
                           !!old ||
                             !!signal?.elevated ||
+                            !!info?.concern ||
                             !adjusted[index]?.ready,
                         )}{" "}
                         confidence
@@ -636,6 +662,7 @@ function App() {
                   <Conditions
                     a={a}
                     day={day}
+                    kirra={!!info}
                     prev={data.rows[data.rows.indexOf(a.r) - 1]}
                   />
                 </div>
@@ -646,6 +673,7 @@ function App() {
                   buoy={adjusted[index]!}
                   now={now}
                 />
+                {info && <RunoffPanel info={info} time={a.r.time} />}
                 <Safety s={s} marine={marineText} />
                 {next && !old && !blocked && !pending && (
                   <button
@@ -678,6 +706,15 @@ function App() {
         )}
         {(page !== 0 || !a) && <Safety s={s} marine={marineText} />}
         <footer>
+          Uki flow via{" "}
+          <a href="https://www.bom.gov.au/waterdata/">
+            Bureau of Meteorology Water Data Online
+          </a>{" "}
+          · Station 201900 · WaterNSW ·{" "}
+          <a href="https://creativecommons.org/licenses/by/3.0/au/">
+            CC BY 3.0 AU
+          </a>
+          <br />
           Queensland Government buoy and MSQ tide data · CC BY 4.0 · Contains
           modified Copernicus Sentinel data via Earth Search · Marine RSS ©
           Commonwealth of Australia, Bureau of Meteorology

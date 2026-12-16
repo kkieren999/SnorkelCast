@@ -47,11 +47,13 @@ const dir = (d: number | null) =>
       "°";
 export function Conditions({
   kirra,
+  tidal,
   a,
   prev,
   day,
 }: {
   kirra?: boolean;
+  tidal: boolean;
   day: Day;
   a: Hour;
   prev?: Reading;
@@ -129,23 +131,31 @@ export function Conditions({
         "Water temp",
         "sea_surface_temperature",
         "°C",
-        r.sea_surface_temperature! >= 25
-          ? "Warm"
-          : r.sea_surface_temperature! >= 21
-            ? "Mild"
-            : "Cool",
+        tidal
+          ? "Offshore model"
+          : r.sea_surface_temperature! >= 25
+            ? "Warm"
+            : r.sea_surface_temperature! >= 21
+              ? "Mild"
+              : "Cool",
       )}
-      <div className="metric">
-        <Eye />
-        <div>
-          Clarity potential
-          <small>{kirra ? "Low confidence" : "Model estimate"}</small>
+      {tidal ? (
+        item(CloudRain, "Rain", "rain", "mm", "Hourly model")
+      ) : (
+        <div className="metric">
+          <Eye />
+          <div>
+            Clarity potential
+            <small>{kirra ? "Low confidence" : "Model estimate"}</small>
+          </div>
+          <b>
+            {p ? labels[band(p.clarity)] + " · " + p.clarity : "Unavailable"}
+          </b>
         </div>
-        <b>{p ? labels[band(p.clarity)] + " · " + p.clarity : "Unavailable"}</b>
-      </div>
+      )}
       {item(
         ArrowRightLeft,
-        "Current",
+        tidal ? "Offshore current" : "Current",
         "ocean_current_velocity",
         "km/h",
         r.ocean_current_direction != null
@@ -166,7 +176,14 @@ export function Conditions({
         {item(Cloud, "Cloud cover", "cloud_cover", "%")}
         <div className="metric">
           <CloudRain />
-          Past 24h rain<b>{p ? p.rain24.toFixed(1) + " mm" : "Unavailable"}</b>
+          Past 24h rain
+          <b>
+            {a.outlook
+              ? a.outlook.mm24.toFixed(1) + " mm"
+              : p
+                ? p.rain24.toFixed(1) + " mm"
+                : "Unavailable"}
+          </b>
         </div>
         {item(
           Anchor,

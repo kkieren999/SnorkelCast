@@ -12,27 +12,35 @@ export function Chart({
   hour,
   pick,
   now,
+  tidal,
+  weather,
 }: {
   day: Day;
   hour: number;
   pick: (i: number) => void;
   now?: number;
+  tidal: boolean;
+  weather?: { start: number };
 }) {
   const [over, hover] = useState<number>();
+  const hours = day.hours.map((a) => ({
+    ...a,
+    point: tidal ? a.outlook : a.p,
+  }));
   const active = over ?? hour,
-    selected = day.hours.find((a) => a.h === active);
-  const w = day.window;
+    selected = hours.find((a) => a.h === active);
+  const w = tidal ? weather : day.window;
   let path = "";
-  day.hours.forEach((a, i) => {
-    if (!a.p) return;
-    const prev = day.hours[i - 1];
-    const y = 100 - a.p.value;
+  hours.forEach((a, i) => {
+    if (!a.point) return;
+    const prev = hours[i - 1];
+    const y = 100 - a.point.value;
     path +=
-      prev?.p && prev.h === a.h - 1
+      prev?.point && prev.h === a.h - 1
         ? " C" +
           (a.h - 0.5) +
           " " +
-          (100 - prev.p.value) +
+          (100 - prev.point.value) +
           " " +
           (a.h - 0.5) +
           " " +
@@ -48,7 +56,7 @@ export function Chart({
       <div className="row">
         <h2>
           <ChartSpline />
-          Hourly suitability
+          {tidal ? "Hourly weather" : "Hourly suitability"}
         </h2>
         <div className="solar">
           <Sunrise />
@@ -74,7 +82,9 @@ export function Chart({
               <stop offset="1" stopColor="#11cbc1" stopOpacity=".02" />
             </linearGradient>
           </defs>
-          {day.complete && <path d={path + " L23 100 H0Z"} fill="url(#sea)" />}
+          {hours.length === 24 && hours.every((a) => a.point) && (
+            <path d={path + " L23 100 H0Z"} fill="url(#sea)" />
+          )}
           <path
             d={path}
             stroke="var(--line)"
@@ -84,12 +94,12 @@ export function Chart({
           />
         </svg>
         {now != null && <div className="now" style={{ left: x(now) }} />}
-        {day.hours.map((a) => (
+        {hours.map((a) => (
           <button
             key={a.h}
             style={{ left: x(a.h) }}
             className={"hit " + (active === a.h ? "active" : "")}
-            aria-label={clock(a.h) + ", " + (a.p?.value ?? "unavailable")}
+            aria-label={clock(a.h) + ", " + (a.point?.value ?? "unavailable")}
             aria-pressed={a.h === hour}
             onPointerEnter={(e) => {
               if (e.pointerType !== "touch") hover(a.h);
@@ -103,12 +113,16 @@ export function Chart({
             }}
             onBlur={() => hover(undefined)}
           >
-            {a.p && (
+            {a.point && (
               <b
                 style={{
-                  bottom: a.p.value + "%",
+                  bottom: a.point.value + "%",
                   borderColor:
-                    active === a.h ? undefined : colors[band(a.p.value)],
+                    active === a.h
+                      ? undefined
+                      : tidal
+                        ? "var(--line)"
+                        : colors[band(a.point.value)],
                 }}
               />
             )}
@@ -125,9 +139,9 @@ export function Chart({
             }}
           >
             {active === now ? "Now" : clock(active)} <em>·</em>{" "}
-            {selected?.p?.value ?? "—"}
-            {over != null && selected?.p
-              ? " " + labels[band(selected.p.value)]
+            {selected?.point?.value ?? "—"}
+            {!tidal && over != null && selected?.point
+              ? " " + labels[band(selected.point.value)]
               : ""}
           </strong>
         </div>
@@ -135,7 +149,7 @@ export function Chart({
       <div className="legend">
         <span style={{ visibility: w ? "visible" : "hidden" }}>
           <i />
-          Best window
+          {tidal ? "Best weather" : "Best window"}
         </span>
         <span>
           <i />
@@ -144,12 +158,18 @@ export function Chart({
         <span>All times AEST</span>
       </div>
       <div className="bands">
-        {labels.map((l, i) => (
-          <small key={l}>
-            <i style={{ background: colors[i] }} />
-            {l}
+        {tidal ? (
+          <small>
+            Wind &amp; rain index · Higher means calmer, drier weather
           </small>
-        ))}
+        ) : (
+          labels.map((l, i) => (
+            <small key={l}>
+              <i style={{ background: colors[i] }} />
+              {l}
+            </small>
+          ))
+        )}
       </div>
     </section>
   );

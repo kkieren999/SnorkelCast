@@ -920,6 +920,9 @@ select {
   .hit:nth-of-type(16) small {
     display: none;
   }
+  .bands small:only-child {
+    width: 100%;
+  }
   .bands small {
     width: 31%;
     font-size: 10px;

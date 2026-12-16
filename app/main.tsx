@@ -1,5 +1,7 @@
-import { Water, TidalHero } from "./Water";
-import { Explorer, lastSite, save, TidalDay, SiteNote } from "./Explorer";
+import { weatherWindow, tideAt, phase } from "./tides";
+import { RegionalClarity, WeatherHistory } from "./Regional";
+import { Water } from "./Water";
+import { Explorer, lastSite, save, SiteNote } from "./Explorer";
 import { unsettled } from "./optics";
 import { RunoffPanel } from "./RunoffPanel";
 import { evidence } from "./runoff";
@@ -310,7 +312,14 @@ function App() {
     h = chosen ?? (day?.date === today ? hour : (day?.window?.start ?? 12)),
     a = day?.hours.find((v) => v.h === h),
     p = a?.p,
-    n = p?.value;
+    n = s.tidal ? a?.outlook?.value : p?.value;
+  const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,
+    old = data && stale(data, now);
+  const tide = s.tidal && a ? tideAt(s, coast, day.date, h) : null;
+  const weather =
+    s.tidal && day && !old && !pause(index)
+      ? weatherWindow(day, pos === 0 ? hour + 1 : 0)
+      : undefined;
   const signal =
     s.station === "4224" && a
       ? claritySignal(
@@ -322,8 +331,6 @@ function App() {
     s.station === "4224" && a
       ? evidence(coast, a.r.time, now, p?.rain72 ?? null)
       : null;
-  const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,
-    old = data && stale(data, now);
   const next = eligible(index) ? opportunity(days, today, hour) : undefined;
   function choose(d?: Day, h?: number) {
     select(d?.date ?? "");
@@ -337,8 +344,9 @@ function App() {
     window.scrollTo(0, 0);
   }
   const active = day?.date === today && hour === h;
-  const win =
-    verified && !pending && day?.complete
+  const win = s.tidal
+    ? weather
+    : verified && !pending && day?.complete
       ? best(day.hours, day.date === today ? hour + 1 : 0)
       : undefined;
   const rows = lists.map((list, i) => ({
@@ -591,57 +599,75 @@ function App() {
                       </>
                     )}
                   </div>
-                  {s.tidal ? (
-                    <TidalHero
-                      day={day}
-                      a={a}
-                      pick={pick}
-                      coast={coast}
-                      s={s}
-                      after={pos === 0 ? hour + 1 : 0}
-                      paused={!!old || pause(index)}
-                    />
-                  ) : (
-                    <>
-                      <div className="reading">
-                        <div className="ring">
-                          <svg viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r="54" stroke="#ffffff36" />
-                            <circle
-                              cx="60"
-                              cy="60"
-                              r="54"
-                              pathLength="100"
-                              strokeDasharray={(n ?? 0) + " 100"}
-                              stroke={n != null ? colors[band(n)] : "none"}
-                            />
-                          </svg>
-                          <b>{n ?? "—"}</b>
-                          <small>out of 100</small>
-                        </div>
-                        <div>
-                          <h1>{n != null ? labels[band(n)] : "Unavailable"}</h1>
-                          <p>
-                            {blocked
-                              ? "Check the Bureau bulletin before planning a trip. This score describes conditions only."
-                              : info?.concern
-                                ? info.message
-                                : signal?.elevated
-                                  ? "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
-                                  : info && p
-                                    ? (p.parts[1] < 60 || unsettled(p)
-                                        ? "Recent waves may keep sand suspended."
-                                        : p.parts[2] < 60
-                                          ? "Wind may make the surface choppy."
-                                          : "Wave and wind scores are separate from clarity.") +
-                                      " " +
-                                      (info.incomplete
-                                        ? "Runoff data is incomplete."
-                                        : "Clarity remains uncertain.")
-                                    : summary(a)}
-                          </p>
-                          <div className="confidence">
-                            <Signal />
+                  <div className="reading">
+                    <div className="ring">
+                      <svg viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="54" stroke="#ffffff36" />
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="54"
+                          pathLength="100"
+                          strokeDasharray={(n ?? 0) + " 100"}
+                          stroke={
+                            s.tidal
+                              ? "#48e1da"
+                              : n != null
+                                ? colors[band(n)]
+                                : "none"
+                          }
+                        />
+                      </svg>
+                      <b>{n ?? "—"}</b>
+                      <small>out of 100</small>
+                    </div>
+                    <div>
+                      <h1>
+                        {s.tidal
+                          ? "Wind & rain"
+                          : n != null
+                            ? labels[band(n)]
+                            : "Unavailable"}
+                      </h1>
+                      <p>
+                        {tide ? (
+                          <>
+                            Weather index only. Check local flow and boat
+                            traffic.
+                            <br />
+                            {tide.ref.name} ·{" "}
+                            {tide.height == null
+                              ? "Tide unavailable"
+                              : tide.height.toFixed(2) +
+                                " m · " +
+                                phase(tide.change)}
+                          </>
+                        ) : blocked ? (
+                          "Check the Bureau bulletin before planning a trip. This score describes conditions only."
+                        ) : info?.concern ? (
+                          info.message
+                        ) : signal?.elevated ? (
+                          "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
+                        ) : info && p ? (
+                          (p.parts[1] < 60 || unsettled(p)
+                            ? "Recent waves may keep sand suspended."
+                            : p.parts[2] < 60
+                              ? "Wind may make the surface choppy."
+                              : "Wave and wind scores are separate from clarity.") +
+                          " " +
+                          (info.incomplete
+                            ? "Runoff data is incomplete."
+                            : "Clarity remains uncertain.")
+                        ) : (
+                          summary(a)
+                        )}
+                      </p>
+                      <div className="confidence">
+                        <Signal />
+                        {s.tidal ? (
+                          "Tidal site · Local currents unknown"
+                        ) : (
+                          <>
                             {confidence(
                               day,
                               today,
@@ -652,42 +678,49 @@ function App() {
                                 !adjusted[index]?.ready,
                             )}{" "}
                             confidence
-                            {!a.light && " · Night or twilight"}
-                          </div>
-                        </div>
+                          </>
+                        )}
+                        {!a.light && " · Night or twilight"}
                       </div>
-                      <button
-                        className="window"
-                        disabled={!win || old}
-                        onClick={() => win && pick(win.start)}
-                      >
-                        <div>
-                          <Sunrise />{" "}
-                          {blocked
-                            ? "Marine bulletin"
-                            : pos === 0
-                              ? "Best window today"
-                              : "Best window"}
-                        </div>
-                        <b>
-                          {pending
-                            ? "Checking…"
-                            : blocked
-                              ? "Windows paused"
-                              : !verified
-                                ? "Check warnings"
-                                : old
-                                  ? "Stale data"
-                                  : win
-                                    ? span(win.start)
-                                    : day.complete
-                                      ? "No window left"
-                                      : "Partial data"}
-                          {win && !old && <ArrowRight />}
-                        </b>
-                      </button>
-                    </>
-                  )}
+                    </div>
+                  </div>
+                  <button
+                    className="window"
+                    disabled={!win || old}
+                    onClick={() => win && pick(win.start)}
+                  >
+                    <div>
+                      <Sunrise />{" "}
+                      {blocked
+                        ? "Marine bulletin"
+                        : s.tidal
+                          ? "Best weather"
+                          : pos === 0
+                            ? "Best window today"
+                            : "Best window"}
+                    </div>
+                    <b>
+                      {pending
+                        ? "Checking…"
+                        : blocked
+                          ? "Windows paused"
+                          : !verified
+                            ? "Check warnings"
+                            : old
+                              ? "Stale data"
+                              : win
+                                ? span(win.start)
+                                : (
+                                      s.tidal
+                                        ? day.hours.length === 24 &&
+                                          day.hours.every((v) => v.outlook)
+                                        : day.complete
+                                    )
+                                  ? "No window left"
+                                  : "Partial data"}
+                      {win && !old && <ArrowRight />}
+                    </b>
+                  </button>
                 </section>
                 <div className="row dates">
                   <h2>7-day forecast</h2>
@@ -763,36 +796,31 @@ function App() {
                     </button>
                   ))}
                 </div>
-                {s.tidal ? (
-                  <TidalDay day={day} h={h} pick={pick} />
-                ) : (
-                  <>
-                    <div className="dashboard">
-                      <Chart
-                        key={day.date}
-                        day={day}
-                        hour={h}
-                        pick={pick}
-                        now={day.date === today ? hour : undefined}
-                      />
-                      <Conditions
-                        a={a}
-                        day={day}
-                        kirra={!!info}
-                        prev={data.rows[data.rows.indexOf(a.r) - 1]}
-                      />
-                    </div>
-                    {s.station && (
-                      <LocalPanel
-                        s={s}
-                        r={a.r}
-                        coast={coast}
-                        buoy={adjusted[index]!}
-                        now={now}
-                      />
-                    )}
-                  </>
-                )}
+                <div className="dashboard">
+                  <Chart
+                    key={s.name + day.date}
+                    tidal={s.tidal}
+                    weather={weather}
+                    day={day}
+                    hour={h}
+                    pick={pick}
+                    now={day.date === today ? hour : undefined}
+                  />
+                  <Conditions
+                    a={a}
+                    day={day}
+                    kirra={!!info}
+                    tidal={s.tidal}
+                    prev={data.rows[data.rows.indexOf(a.r) - 1]}
+                  />
+                </div>
+                <LocalPanel
+                  s={s}
+                  r={a.r}
+                  coast={coast}
+                  buoy={adjusted[index]!}
+                  now={now}
+                />
                 <Water
                   s={s}
                   day={day}
@@ -803,8 +831,16 @@ function App() {
                   point={data.marinePoint}
                 />
                 <SiteNote index={index} />
-                {info && (
+                {info ? (
                   <RunoffPanel conditions={a.p} info={info} time={a.r.time} />
+                ) : (
+                  <RegionalClarity
+                    s={s}
+                    a={a}
+                    data={data}
+                    coast={coast}
+                    now={now}
+                  />
                 )}
                 <Safety s={s} marine={marineText} />
                 {next && !old && !blocked && !pending && (
@@ -829,11 +865,13 @@ function App() {
                     <ArrowRight />
                   </button>
                 )}
-                {!s.tidal && (
-                  <div className="lower">
+                <div className="lower">
+                  {s.tidal ? (
+                    <WeatherHistory day={day} a={a} data={data} />
+                  ) : (
                     <History a={a} day={day} s={s} grid={data.grid} />
-                  </div>
-                )}
+                  )}
+                </div>
               </>
             )}
           </>

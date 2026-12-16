@@ -56,12 +56,12 @@ test("NSW bulletin cannot be substituted for Queensland", () => {
   assert.throws(() => parseMarine(xml, Date.now()));
   assert.deepEqual(parseMarine(xml, Date.now(), true).items, []);
 });
-test("Batched weather keeps site order and makes no ocean calls for creeks", async (t) => {
+test("Tidal weather keeps site order when the offshore model is down", async (t) => {
   const day = local(Date.now()).slice(0, 10),
     spots = sites.filter((s) => s.tidal);
   let reverse = false;
   t.mock.method(globalThis, "fetch", async (url) => {
-    assert.ok(!url.includes("marine-api"));
+    if (url.includes("marine-api")) return new Response(null, { status: 503 });
     return Response.json(
       spots.map((s, i) => ({
         location_id: reverse ? 5 - i : i,

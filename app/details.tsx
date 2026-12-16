@@ -405,7 +405,7 @@ export function Method() {
           </a>{" "}
           ({s.lat}, {s.lon}). {s.description}{" "}
           {s.tidal ? (
-            "Weather only. Local flows are unresolved."
+            "Tide and offshore forecasts with a separate wind and rain index. Local flow is unresolved."
           ) : (
             <>
               Assumed open bearing {s.facing}°, maximum reduction{" "}
@@ -438,10 +438,12 @@ export function Method() {
         <a href="https://www.data.qld.gov.au/dataset/gold-coast-seaway-tide-gauge-predicted-interval-data">
           Maritime Safety Queensland
         </a>{" "}
-        provides Gold Coast Seaway tide predictions every ten minutes above
-        lowest astronomical tide (LAT). The station is about 27 km from Kirra.
-        Local levels, currents and timing may differ. Tides do not change the
-        score.
+        provides Gold Coast Seaway, Mooloolaba and Noosa Head tide predictions
+        every ten minutes above lowest astronomical tide (LAT). The Seaway is a
+        regional reference for the Gold Coast and northern NSW. Creek and
+        harbour levels can lag or differ from coastal predictions. Wind and rain
+        scores for tidal locations describe weather only. Local levels, currents
+        and timing may differ. Tides do not change the score.
       </p>
       <p>
         At Kirra, Sentinel-2 measures water colour over a 400 m square about 1.4

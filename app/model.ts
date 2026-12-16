@@ -1,3 +1,4 @@
+import { outlook } from "./tides.ts";
 import type { Reading, Data } from "./provider.ts";
 import type { Site } from "./sites.ts";
 export const labels = [
@@ -107,6 +108,7 @@ export type Hour = {
   p: ReturnType<typeof score>;
   h: number;
   light: boolean;
+  outlook?: ReturnType<typeof outlook>;
 };
 export function best(hours: Hour[], after = 0) {
   return hours
@@ -134,6 +136,7 @@ export function forecast(s: Site, data: Data, today: string) {
           {
             r,
             p: score(s, data.rows.slice(i - 168, i + 1)),
+            outlook: s.tidal ? outlook(data.rows, i) : null,
             h,
             light:
               r.time >= rise &&
@@ -143,6 +146,9 @@ export function forecast(s: Site, data: Data, today: string) {
       });
       const lit = hours.filter((a) => a.light && a.p);
       const vals = lit.map((a) => a.p!.value);
+      const weather = hours
+        .filter((v) => v.light && v.outlook)
+        .map((v) => v.outlook!.value);
       const losses = weights.map((w, i) =>
         mean(lit.map((a) => w * (1 - a.p!.parts[i] / 100))),
       );
@@ -152,6 +158,7 @@ export function forecast(s: Site, data: Data, today: string) {
         date,
         rise,
         set,
+        weatherPeak: weather.length ? Math.max(...weather) : null,
         peak: vals.length ? Math.max(...vals) : null,
         average: Math.round(mean(vals)),
         window: best(hours) as ReturnType<typeof best> | undefined,

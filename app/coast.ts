@@ -1,3 +1,4 @@
+import type { Offshore } from "./tides.ts";
 import type { Catchment } from "./runoff.ts";
 import type { Data } from "./provider.ts";
 export type Sample = {
@@ -7,16 +8,22 @@ export type Sample = {
   coverage: number;
 };
 export type Tide = {
+  levels?: number[];
   hours: number[];
   turns: { minute: number; height: number; high: boolean }[];
   range: number;
 };
 export type Bulletin = { at: number; items: { title: string; link: string }[] };
 export type Coast = Catchment & {
+  offshore?: Record<string, Offshore>;
   buoys?: Record<string, [number, number][]>;
   marine?: Bulletin;
   nswMarine?: Bulletin;
   tides?: Record<string, Tide>;
+  mooloolaba?: Record<string, Tide>;
+  noosa?: Record<string, Tide>;
+  tweedLevel?: { at: number; height: number; previous?: number };
+
   samples?: Sample[];
 };
 export type Waves = Map<number, number>;

@@ -14,33 +14,21 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
       - run: pip install -q requests beautifulsoup4 
       - run: |
           python - <<'PY'
           import requests,re,io,os,json,concurrent.futures as cf,datetime as dt, csv
           from bs4 import BeautifulSoup as BS
           def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
-          dates=['2017-05-16','2018-05-29','2019-05-24','2020-07-06','2021-05-17','2022-06-01']
-          for d in dates:
+          def check(q):
+           year=q
+           start=end=q
+           url='https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[('+str(start)+'T12:00:00Z):1:('+str(end)+'T12:00:00Z)][0][(-28.145)][(153.545)]'
            try:
-            dt0=dt.date.fromisoformat(d)
-            base='?latitude=-28.163635&longitude=153.540308&timezone=Australia%2FBrisbane&start_date='+str(dt0-dt.timedelta(days=7))+'&end_date='+str(dt0+dt.timedelta(days=4 if d.startswith('2020') else 2 if d.startswith('2021') else 1 if d.startswith('2022') else 0))+'&hourly='
-            wave=get('https://marine-api.open-meteo.com/v1/marine'+base+'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_direction,swell_wave_period')
-            if not wave.ok:print('OUT',d,wave.text[:220]);continue
-            a=wave.json()['hourly']
-            missing={k:v.count(None) for k,v in a.items()}
-            print('OUT',d,missing)
-            if any(missing.values()):continue
-            rain=get('https://archive-api.open-meteo.com/v1/archive'+base+'rain').json()['hourly']
-            assert rain['time']==a['time']
-            a['rain']=rain['rain']
-            open('/tmp/field.json','w').write(json.dumps(a))
-            import subprocess
-            print('OUT',d,subprocess.check_output(['node','--input-type=module','-e',"""import fs from 'node:fs';import {score} from './app/model.ts';import {sites} from './app/sites.ts';
-            const a=JSON.parse(fs.readFileSync('/tmp/field.json'));const rows=a.time.map((time,i)=>({...Object.fromEntries(Object.entries(a).map(([k,v])=>[k,v[i]])),wind_direction_10m:0,wind_speed_10m:0}))
-            for(let i=178;i<rows.length;i+=24){let p=score(sites[0],rows.slice(i-168,i+1));console.log(rows[i].time,p?.clarity,p?.parts[1],p?.parts[3])}"""]).decode().splitlines())
-           except Exception as e:print('OUT',d,str(e)[:150])
+            r=requests.get(url,timeout=44)
+            data=[[a[0][:10],round(float(a[-1])*100000)] for a in list(csv.reader(r.text.splitlines()))[2:] if a[-1]!='NaN']
+            print("OUT",q,r.status_code,len(data),r.text[:180])
+            print("DATA",json.dumps(data,separators=(',',':')))
+           except Exception as e:print("OUT",year,str(e))
+          with cf.ThreadPoolExecutor(2) as pool:list(pool.map(check,['2017-05-16','2018-05-29','2019-05-24','2021-05-17','2021-05-18','2021-05-19','2022-06-01','2022-06-02','2023-05-02','2023-05-03','2023-06-08']))
           PY

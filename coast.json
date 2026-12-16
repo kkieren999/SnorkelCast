@@ -3009,17 +3009,17 @@
     }
   },
   "marine": {
-    "at": 1797404826000,
+    "at": 1797408421000,
     "items": [
       {
-        "title": "16/16:45 EST \n                Severe Thunderstorm Warning - Southeast Queensland\n            \nfor \n                parts of Ipswich, Brisbane City, Moreton Bay and Somerset Council Areas.",
+        "title": "16/17:43 EST \n                Severe Thunderstorm Warning - Southeast Queensland\n            \nfor \n                parts of Somerset and Moreton Bay Council Areas.",
         "link": "http://reg.bom.gov.au/products/IDQ21035.shtml"
       }
     ]
   },
   "samplesAt": 1797389444714,
   "tidesAt": 1797404837750,
-  "marineAt": 1797404834501,
+  "marineAt": 1797408547962,
   "buoys": {
     "4221": [
       [
@@ -3757,6 +3757,10 @@
       [
         1797397200000,
         0.86
+      ],
+      [
+        1797400800000,
+        0.91
       ]
     ],
     "4224": [
@@ -4491,10 +4495,14 @@
       [
         1797397200000,
         0.85
+      ],
+      [
+        1797400800000,
+        0.86
       ]
     ]
   },
-  "buoysAt": 1797404837149,
+  "buoysAt": 1797408550810,
   "catchmentRain": {
     "2026-12-12T00:00": 0,
     "2026-12-12T01:00": 0,
@@ -4785,7 +4793,7 @@
   },
   "pairAt": 1797391017848,
   "nswMarine": {
-    "at": 1797404826000,
+    "at": 1797408421000,
     "items": [
       {
         "title": "16/16:05 EDT Marine Wind Warning Summary for New South Wales",
@@ -4793,55 +4801,55 @@
       }
     ]
   },
-  "nswMarineAt": 1797404834507,
+  "nswMarineAt": 1797408548296,
   "offshore": {
     "4": {
-      "at": 1797397200000,
+      "at": 1797400800000,
       "name": "Mooloolaba",
-      "lat": -26.56739,
-      "lon": 153.18145,
-      "hs": 0.921,
-      "sst": 26.35
+      "lat": -26.56742,
+      "lon": 153.18143,
+      "hs": 1.001,
+      "sst": 26.4
     },
     "54": {
-      "at": 1797397200000,
+      "at": 1797400800000,
       "name": "Caloundra",
       "lat": -26.84753,
-      "lon": 153.15448,
-      "hs": 0.814,
-      "sst": 26.65
+      "lon": 153.15452,
+      "hs": 0.813,
+      "sst": 26.35
     },
     "4217": {
-      "at": 1797399000000,
+      "at": 1797402600000,
       "name": "Gold Coast",
-      "lat": -27.96564,
-      "lon": 153.44163,
-      "hs": 0.8,
-      "sst": 22.77
+      "lat": -27.96561,
+      "lon": 153.44161,
+      "hs": 0.76,
+      "sst": 22.81
     },
     "4221": {
-      "at": 1797397200000,
+      "at": 1797400800000,
       "name": "Palm Beach",
-      "lat": -28.09971,
+      "lat": -28.09973,
       "lon": 153.48635,
-      "hs": 0.86,
+      "hs": 0.91,
       "sst": 21.69
     },
     "4224": {
-      "at": 1797399000000,
+      "at": 1797402600000,
       "name": "Bilinga",
       "lat": -28.14184,
-      "lon": 153.51395,
-      "hs": 0.81,
-      "sst": 22.27
+      "lon": 153.51393,
+      "hs": 0.83,
+      "sst": 22.05
     },
     "4225": {
-      "at": 1797397200000,
+      "at": 1797400800000,
       "name": "Tweed Heads",
-      "lat": -28.17704,
+      "lat": -28.17705,
       "lon": 153.57774,
-      "hs": 0.87,
-      "sst": 23.49
+      "hs": 0.85,
+      "sst": 23.58
     }
   },
   "noosa": {
@@ -10741,9 +10749,9 @@
   },
   "mooloolabaAt": 1797404837549,
   "tweedLevel": {
-    "at": 1797403200000,
-    "height": 0.911,
-    "previous": 1.147
+    "at": 1797404400000,
+    "height": 0.854,
+    "previous": 1.081
   },
-  "tweedLevelAt": 1797404838615
+  "tweedLevelAt": 1797408551832
 }

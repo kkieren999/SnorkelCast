@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          ref: fbe8f6f0cbbe2511f78300895613d7eebf0ae7ec
+          ref: b14b0434bbc462087e71ca4096a8a03ad97cd083
       - uses: actions/setup-node@v6
         with:
           node-version: 24

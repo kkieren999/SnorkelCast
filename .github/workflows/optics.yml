@@ -14,26 +14,22 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - run: pip install -q requests beautifulsoup4 pypdf
+      - run: pip install -q requests beautifulsoup4 
       - run: |
           python - <<'PY'
           import requests,re,io,os,json,concurrent.futures as cf,datetime as dt, csv
           from bs4 import BeautifulSoup as BS
           def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
-          def scan(key,path):
+          def check(q):
+           year=2023+q//4
+           start=dt.date(year,q%4*3+1,1)
+           end=min((start+dt.timedelta(days=94)).replace(day=1)-dt.timedelta(days=1),dt.date(2026,10,31))
+           url='https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[('+str(start)+'T12:00:00Z):1:('+str(end)+'T12:00:00Z)][0][(-28.145)][(153.545)]'
            try:
-            url='https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/'+path
-            r=requests.get(url,timeout=100)
-            print('OUT',key,r.status_code,len(r.content),r.url)
-            if r.content.startswith(b'%PDF'):
-             import pypdf
-             for i,p in enumerate(pypdf.PdfReader(io.BytesIO(r.content)).pages):
-              t=' '.join(p.extract_text().split())
-              if i in [13,14,23,54,55]:print('PAGE',i+1,t[:3000])
-              if False and re.search('visibil|secchi|turbid|water clarity|underwater vis|horizontal vis',t,re.I):
-               print("OUT",key,i+1,[t[max(m.start()-140,0):m.end()+180] for m in re.finditer('visibil|secchi|turbid|water clarity|underwater vis|horizontal vis',t,re.I)][:5])
-            else:print('OUT',key,[(a.get_text(strip=True),a['href']) for a in BS(r.text,'html.parser').select('a[href]') if re.search('archive|pdf|monitoring report',a.get_text(strip=True)+a['href'],re.I)][:22])
-           except Exception as e:print('OUT',key,str(e))
-          paths={'biota':'__data/assets/pdf_file/2023/sep/2023_Biota_monitoring.pdf','web':'environmental-monitoring/argus-beach-width-monitoring/archive.html'}
-          with cf.ThreadPoolExecutor(3) as pool:list(pool.map(lambda k:scan(k,paths[k]),paths))
+            r=requests.get(url,timeout=110)
+            data=[[a[0][:10],round(float(a[-1])*100000)] for a in list(csv.reader(r.text.splitlines()))[2:] if a[-1]!='NaN']
+            print("OUT",q,r.status_code,len(data),r.text[:180])
+            print("DATA",json.dumps(data,separators=(',',':')))
+           except Exception as e:print("OUT",year,str(e))
+          with cf.ThreadPoolExecutor(3) as pool:list(pool.map(check,range(16)))
           PY

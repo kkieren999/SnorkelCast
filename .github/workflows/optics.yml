@@ -29,10 +29,11 @@ jobs:
              import pypdf
              for i,p in enumerate(pypdf.PdfReader(io.BytesIO(r.content)).pages):
               t=' '.join(p.extract_text().split())
-              if re.search('visibil|secchi|turbid|water clarity|underwater vis|horizontal vis',t,re.I):
+              if i in [13,14,23,54,55]:print('PAGE',i+1,t[:3000])
+              if False and re.search('visibil|secchi|turbid|water clarity|underwater vis|horizontal vis',t,re.I):
                print("OUT",key,i+1,[t[max(m.start()-140,0):m.end()+180] for m in re.finditer('visibil|secchi|turbid|water clarity|underwater vis|horizontal vis',t,re.I)][:5])
             else:print('OUT',key,[(a.get_text(strip=True),a['href']) for a in BS(r.text,'html.parser').select('a[href]') if re.search('archive|pdf|monitoring report',a.get_text(strip=True)+a['href'],re.I)][:22])
            except Exception as e:print('OUT',key,str(e))
-          paths={'biota':'__data/assets/pdf_file/2023/sep/2023_Biota_monitoring.pdf','web':'environmental-monitoring/reef-monitoring.html'}
+          paths={'biota':'__data/assets/pdf_file/2023/sep/2023_Biota_monitoring.pdf','web':'environmental-monitoring/argus-beach-width-monitoring/archive.html'}
           with cf.ThreadPoolExecutor(3) as pool:list(pool.map(lambda k:scan(k,paths[k]),paths))
           PY

@@ -40,7 +40,7 @@ jobs:
             const img = await file.getImage();
             const [x, y] = img.getOrigin(),
               [d, ,] = img.getResolution();
-            if (d !== asset.gsd || x !== 499980 || y !== 6900040)
+            if (d !== (asset.gsd ?? asset["raster:bands"]?.[0]?.spatial_resolution) || x !== 499980 || y !== 6900040)
               throw Error("Grid mismatch");
             const i = Math.round((easting - x) / d),
               j = Math.round((y - 6885950) / d),
@@ -102,7 +102,7 @@ jobs:
           let done = 0;
           async function worker() {
             while (queue.length) {
-              const f = queue.shift();
+              const f = queue.shift(); if(f.assets.scl.gsd)continue;
               if (
                 !/^S2[ABC]_56JNP_\d{8}_\d_L2A$/.test(f.id) ||
                 f.properties.datetime > "2026-12-16"

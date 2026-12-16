@@ -25,7 +25,7 @@ const grade = (stress: number) => Math.round(100 * (1 - clamp(stress)));
 const mean = (ns: number[]) => ns.reduce((a, b) => a + b, 0) / ns.length;
 export const exposure = (s: Site, dir: number) =>
   1 - (s.shelter * (1 - Math.cos(((dir - s.facing) * Math.PI) / 180))) / 2;
-function wave(s: Site, r: Reading) {
+export function wave(s: Site, r: Reading) {
   if (
     [
       r.wave_height,
@@ -60,7 +60,8 @@ export function score(s: Site, rows: Reading[]) {
   let sum = 0,
     total = 0,
     rain = 0,
-    rain24 = 0;
+    rain24 = 0,
+    rain72 = 0;
   const history: number[] = [];
   for (let i = 1; i <= 168; i++) {
     const h = rows[168 - i],
@@ -77,6 +78,7 @@ export function score(s: Site, rows: Reading[]) {
     total += decay;
     rain += h.rain! * Math.exp(-i / 36);
     if (i <= 24) rain24 += h.rain!;
+    if (i <= 72) rain72 += h.rain!;
   }
   const wind = r.wind_speed_10m! * exposure(s, r.wind_direction_10m!);
   const parts = [
@@ -94,6 +96,7 @@ export function score(s: Site, rows: Reading[]) {
     limit,
     history,
     rain24,
+    rain72: +rain72.toFixed(1),
     clarity: Math.round((points[1] + points[3]) / 0.45),
     surface: Math.round((points[0] + points[2]) / 0.55),
   };

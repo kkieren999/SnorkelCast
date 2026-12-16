@@ -14,36 +14,26 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - run: pip install -q requests beautifulsoup4 pypdf
+      - run: pip install -q requests beautifulsoup4 
       - run: |
           python - <<'PY'
           import requests,re,io,os,json,concurrent.futures as cf,datetime as dt, csv
           from bs4 import BeautifulSoup as BS
-          def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
+          def get(url,**kwargs):return requests.get(url,timeout=360,**kwargs)
           def check(k,url):
            try:
             r=get(url); t=r.text;out=t[:110]
-            if t.startswith('%PDF') or r.content.startswith(b'%PDF'):
-             import subprocess,shutil
-             if not shutil.which('pdftotext'):
-              import pypdf
-              s=' '.join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(r.content)).pages)
-             else:
-              s=subprocess.run(['pdftotext','-layout','-','-'],input=r.content,capture_output=True).stdout.decode()
-             out=s[:550]+' ... '+s[-1100:]
-             print('PDF'+k,json.dumps(s[:35000]))
-            if k.startswith('reef'):
-             out=[r.json()['count'],[(a.get('locality'),a.get('eventDate')) for a in r.json()['results'][:4]]]
-            if k=='imos':out=re.findall('href="(.*?)"',t)
+            if k.startswith("sand"):out=[a.get("href") for a in BS(t,"html.parser").select("a[href]") if "pdf" in a['href'].lower() or 'xls' in a['href'].lower()][:14]
+            if k.startswith("kd"):
+             out=t[:360]+t[-220:]
+             if r.ok:print("SERIES"+k,json.dumps([[a[0][:10],round(float(a[-1])*100000)] for a in list(csv.reader(t.splitlines()))[2:] if a[-1]!='NaN'],separators=(',',':')))
+            if k=="gb":out=[(a["key"],a["title"]) for a in r.json()['results'][:4]]
             
             print('OUT',k,r.status_code,len(t),str(out)[:2500])
            except Exception as e:print('OUT',k,str(e))
           urls={
-          'pdf':'https://web.archive.org/web/20240315093545id_/https://tweedsandbypass.nsw.gov.au/__data/assets/pdf_file/2024/feb/Sand_pumping_details95-24.pdf',
-          'pdf2':'https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/__data/assets/pdf_file/2024/feb/Env_MS_2023_12.pdf',
-          'pdf3':'https://www.tweedsandbypass.nsw.gov.au/__data/assets/pdf_file/2024/feb/Sand_pumping_details95-24.pdf',
-          'reef':'https://api.gbif.org/v1/occurrence/search?datasetKey=e8443518-d916-47aa-9ae9-405333745b66&decimalLatitude=-28.2,-28.08&decimalLongitude=153.47,153.60',
-          'reef2':'https://api.gbif.org/v1/occurrence/search?datasetKey=38f06820-08c5-42b2-94f6-47cc3e83a54a&decimalLatitude=-28.2,-28.08&decimalLongitude=153.47,153.60',
-          'imos':'https://thredds.aodn.org.au/thredds/catalog/IMOS/SRS/OC/catalog.xml'}
+          'kd1':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPN20S3AkdSCIDINEOF2kmDaily.csv?kd_490[(2023-01-01T12:00:00Z):1:(2026-10-31T12:00:00Z)][0][(-28.145)][(153.545)]',
+          'kd2':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[(2023-01-01T12:00:00Z):1:(2026-10-31T12:00:00Z)][0][(-28.145)][(153.545)]',
+          }
           with cf.ThreadPoolExecutor(5) as pool:list(pool.map(lambda k:check(k,urls[k]),urls))
           PY

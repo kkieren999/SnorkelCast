@@ -3,24 +3,29 @@ import fs from "node:fs";
 const cache = process.argv[2];
 if (!cache) throw Error("Provide a scratch directory");
 const results = [];
-// By default re-fetch only the dates in the study. For a new study pass
-// --full for all days in Jan 2023 to Oct 2026. Monthly requests can be slow.
-const windows = process.argv.includes("--full")
-  ? Array.from({ length: 46 }, (_, i) => {
-      const date = (d) =>
-        new Date(Date.UTC(2023, i + d, 1)).toISOString().slice(0, 10);
-      const start = date(0),
-        end = new Date(Date.UTC(2023, i + 1, 0)).toISOString().slice(0, 10);
-      return [start, end];
-    })
-  : JSON.parse(fs.readFileSync("docs/kd490.json")).map(([day]) => [day, day]);
-for (const [start, end] of windows) {
-  const file = cache + "/" + start + "-" + end + ".csv";
+// A ten-day stride on the ERDDAP time axis, reset each year.
+const scenes = process.argv.includes("--scenes");
+const windows = scenes
+  ? JSON.parse(fs.readFileSync("docs/matches.json"))
+      .filter(
+        ({ date }, i) =>
+          date <= "2026-11-06" && (date >= "2026" || i % 3 === 0),
+      )
+      .map(({ date }) => [date, date, 1])
+  : [2023, 2024, 2025, 2026].map((year) => [
+      year + "-01-01",
+      year + (year === 2026 ? "-10-31" : "-12-31"),
+      10,
+    ]);
+for (const [start, end, stride] of windows) {
+  const file = cache + "/" + start + "-" + end + "-" + stride + ".csv";
   if (!fs.existsSync(file)) {
     const query =
       "kd_490[(" +
       start +
-      "T12:00:00Z):1:(" +
+      "T12:00:00Z):" +
+      stride +
+      ":(" +
       end +
       "T12:00:00Z)][0][(-28.145)][(153.545)]";
     const r = await fetch(
@@ -55,4 +60,7 @@ for (const [start, end] of windows) {
     results.push([time.slice(0, 10), Math.round(Number(k) * 100000)]);
   }
 }
-fs.writeFileSync(cache + "/kd490.json", JSON.stringify(results) + "\n");
+fs.writeFileSync(
+  cache + (scenes ? "/coincident.json" : "/kd490.json"),
+  JSON.stringify(results) + "\n",
+);

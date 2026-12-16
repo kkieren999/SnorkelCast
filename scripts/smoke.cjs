@@ -25,6 +25,9 @@ const url=process.argv[2]||'https://kkieren999.github.io/SnorkelCast/'
  assert.match(await panel.innerText(), /264,112/)
  await panel.locator('summary').click()
  await page.locator('.localpanel').filter({hasText:/Measured/}).waitFor()
+ const predicted=page.locator('.window b')
+ await predicted.waitFor()
+ console.log("Kirra predicted window",await predicted.innerText())
  console.log(bundle,await panel.innerText(),await page.locator('.warning').innerText())
  assert.equal(await page.locator('.hit').count(),24)
  for(const width of [1440,768,390]){
@@ -74,12 +77,23 @@ const url=process.argv[2]||'https://kkieren999.github.io/SnorkelCast/'
    await page.getByRole('button',{name:site.name,exact:true}).click()
    await page.locator('.runoff').waitFor()
    assert.equal(await page.locator('.ring,.localpanel,.runoff,.metrics,.water,.spotNote').count(),6)
+   assert.match(await predicted.innerText(),/\d+ (am|pm) – \d+ (am|pm)/)
    assert.equal(await page.locator('.hit').count(),24)
    assert.equal(await page.locator('.chart h2').innerText(),site.tidal?'Hourly weather':'Hourly suitability')
    assert.equal(await page.evaluate(()=>document.body.scrollWidth),390)
    await page.getByRole('button',{name:'Compare',exact:true}).click()
  }
  console.log("Verified 15 locations, region navigation, search, persistence and tidal guidance")
+ // Exercise the presentation against a controlled alert without changing the live feed.
+ await page.getByRole('button',{name:'Kirra Reef',exact:true}).click()
+ await predicted.waitFor()
+ const before=await predicted.innerText()
+ await page.route('**/coastal-data/warnings.json*',route=>route.fulfill({json:{marine:{at:Date.now(),items:[{title:'Gale Warning for Gold Coast Waters',link:'https://reg.bom.gov.au/qld/warnings/marinewind.shtml'}]}}}))
+ await page.reload()
+ await page.locator('.alert').filter({hasText:"Gale Warning"}).waitFor()
+ assert.equal(await predicted.innerText(),before)
+ assert.equal(await page.locator('.window').isEnabled(),true)
+ console.log("Verified matching windows with a simulated warning", before)
  assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

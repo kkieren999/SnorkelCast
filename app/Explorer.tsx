@@ -356,8 +356,8 @@ export function Explorer({
                 </div>
                 {group.some((r) => r.value == null && !r.s.tidal) && (
                   <small>
-                    Scores pause for missing or stale data and local marine
-                    bulletins.
+                    Scores pause for missing or stale forecasts. Check warnings
+                    separately.
                   </small>
                 )}
                 {map && group.length > 0 && (

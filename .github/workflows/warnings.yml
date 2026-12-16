@@ -1,19 +1,21 @@
 name: Local warning check
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/coastal.mjs', 'scripts/wind.mjs', 'scripts/warnings.mjs', '.github/workflows/warnings.yml']
+    paths: ['scripts/coastal.mjs', 'scripts/wind.mjs', 'scripts/warnings.mjs', 'scripts/merge-warnings.mjs', 'scripts/warning-loop.sh', '.github/workflows/warnings.yml']
 permissions:
   contents: write
-concurrency: warning-refresh
+concurrency:
+  group: warning-${{ github.event_name == 'workflow_dispatch' && 'manual' || 'batch' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   refresh:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 185
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,16 +29,7 @@ jobs:
         with:
           ref: coastal-data
           path: snapshot
-      - run: node scripts/warnings.mjs snapshot/warnings.json
-      - name: Publish updated feeds independently
-        if: always() && hashFiles('snapshot/warnings.json') != ''
-        working-directory: snapshot
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add warnings.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Refresh Bureau warnings"
-            git pull --rebase origin coastal-data
-            git push origin HEAD:coastal-data
-          fi
+      - name: Check and publish Bureau updates
+        env:
+          POLLS: ${{ github.event_name != 'workflow_dispatch' && github.event.repository.private == false && '36' || '1' }}
+        run: bash scripts/warning-loop.sh

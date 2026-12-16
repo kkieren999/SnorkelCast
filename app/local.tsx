@@ -212,8 +212,8 @@ export function Alert({
             </b>
             <p>
               {uncertain
-                ? "The Bureau area could not be matched. Recommendations paused as a precaution."
-                : "Recommendations paused for this area."}{" "}
+                ? "Warning coverage is uncertain. Do not rely on the predicted window for safety."
+                : "The forecast window does not account for this warning."}{" "}
               Check the affected areas and times directly with the Bureau of
               Meteorology.
             </p>

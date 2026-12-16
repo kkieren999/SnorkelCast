@@ -1,0 +1,21 @@
+name: Public forecast check
+on:
+  push:
+    branches: [imagery-audit]
+    paths: ['.github/workflows/live-check.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: fbe8f6f0cbbe2511f78300895613d7eebf0ae7ec
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright-core@1.66.0
+      - run: NODE_PATH="$RUNNER_TEMP/browser/node_modules" node scripts/smoke.cjs

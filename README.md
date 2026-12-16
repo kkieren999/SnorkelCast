@@ -1,6 +1,9 @@
 # SnorkelCast
 
 [Open the Gold Coast forecast](https://kkieren999.github.io/SnorkelCast/)
+ 
+[Desktop capture](docs/desktop.png) · [Tablet capture](docs/tablet.png) · [Mobile capture](docs/mobile.png)
+
 
 An experimental, free, non-commercial planner for Kirra Reef and Palm Beach Reef. Select an hour for its conditions, use the calendar for future dates or compare the reefs by their daylight peaks. All times use Australia/Brisbane. The underwater artwork is generated illustration, never a live camera.
 

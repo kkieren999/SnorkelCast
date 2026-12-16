@@ -579,7 +579,10 @@ function App() {
                     <div>
                       Best upcoming window
                       <b>
-                        {fmt(next.d.date)} · {span(next.w.start)}
+                        {fmt(next.d.date)}{" "}
+                        <span style={{ whiteSpace: "nowrap" }}>
+                          · {span(next.w.start)}
+                        </span>
                       </b>
                     </div>
                     <Score n={Math.round(next.w.avg)} />

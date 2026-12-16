@@ -1,3 +1,4 @@
+import { discharge, catchmentRain, pair } from "./catchment.mjs";
 import fs from "node:fs";
 import { warnings, tides, buoyHistory } from "./coastal.mjs";
 import { satellite } from "./satellite.mjs";
@@ -7,7 +8,7 @@ const coast = fs.existsSync(path)
   : {};
 const now = Date.now();
 async function update(key, load, interval) {
-  if (interval && coast[key] && now - (coast[key + "At"] ?? 0) < interval)
+  if (interval && key in coast && now - (coast[key + "At"] ?? 0) < interval)
     return;
   try {
     coast[key] = await load();
@@ -20,6 +21,9 @@ async function update(key, load, interval) {
 }
 await Promise.all([
   update("marine", warnings, 0),
+  update("discharge", discharge, 6 * 3600000),
+  update("catchmentRain", catchmentRain, 2 * 3600000),
+  update("pair", pair, 6 * 3600000),
   update("buoys", buoyHistory, 1500000),
   update("tides", () => tides(now), 86400000),
   update("samples", () => satellite(coast.samples), 43200000),

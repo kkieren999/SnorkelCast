@@ -29,6 +29,21 @@ export type Coast = Catchment & {
 export type Waves = Map<number, number>;
 export const hourMs = 3600000;
 export const asUTC = (time: string) => Date.parse(time + "+10:00");
+// BOM can keep cancellation notices in the current RSS channel. Classify
+// each headline independently, never clear other items by product or state.
+export function isCancellation({ title }: Bulletin["items"][number]) {
+  const headline = title
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^(?:\d{1,2}\/)?\d{1,2}:\d{2} (?:A?E[SD]T|UTC|GMT) /i, "");
+  return (
+    /^Cancellation of (?:the )?(?:[a-z-]+ ){0,8}Warning\b/i.test(headline) &&
+    headline.match(/\bwarnings?\b/gi)?.length === 1 &&
+    !/\b(?:partial|except|continues?|remains?|current|active|reissued|renewed|watch|alert|summary|still)\b/i.test(
+      headline,
+    )
+  );
+}
 export function marineStatus(feed: Bulletin | undefined, now: number) {
   if (
     !feed ||
@@ -37,7 +52,7 @@ export function marineStatus(feed: Bulletin | undefined, now: number) {
     feed.at > now + 60000
   )
     return "unknown";
-  if (feed.items.length)
+  if (feed.items.some((item) => !isCancellation(item)))
     return now - feed.at <= hourMs ? "alert" : "unconfirmed";
   return now - feed.at <= hourMs ? "quiet" : "unknown";
 }

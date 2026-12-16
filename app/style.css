@@ -1194,3 +1194,23 @@ select {
   display: block;
   margin-top: 6px;
 }
+.cancellations {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.cancellations summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.cancellations a,
+.cancellations small {
+  display: block;
+  margin-top: 8px;
+}
+.cancellations a {
+  color: var(--accent);
+  text-decoration: underline;
+}

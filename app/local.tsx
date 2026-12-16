@@ -6,6 +6,7 @@ import {
   type Waves,
   type Bulletin,
   marineStatus,
+  isCancellation,
   parseWaves,
   refine,
   claritySignal,
@@ -140,29 +141,58 @@ export function Alert({
   now: number;
 }) {
   if (!feed?.items?.length) return null;
+  const active = feed.items.filter((item) => !isCancellation(item));
+  const cancelled = feed.items.filter(isCancellation);
+  const state = nsw ? "NSW" : "Queensland";
+  const status = marineStatus(feed, now);
   return (
-    <aside role="alert" className="alert">
-      <ShieldAlert />
-      <div>
-        <b>
-          {marineStatus(feed, now) === "alert"
-            ? nsw
-              ? "NSW marine bulletin"
-              : "Queensland marine bulletin"
-            : "Previous marine bulletin · current status unknown"}
-        </b>
-        <p>
-          Recommendations paused for this state. Check the affected areas and
-          times directly with the Bureau of Meteorology.
-        </p>
-        {feed.items.map((item, i) => (
-          <a key={i} href={item.link}>
-            {item.title}
-          </a>
-        ))}
-        <small>Feed issued {dateTime(feed.at)} AEST</small>
-      </div>
-    </aside>
+    <>
+      {active.length > 0 && (
+        <aside role="alert" className="alert">
+          <ShieldAlert />
+          <div>
+            <b>
+              {status === "alert"
+                ? state + " marine bulletin"
+                : state +
+                  " · Previous marine bulletin · current status unknown"}
+            </b>
+            <p>
+              Recommendations paused for this state. Check the affected areas
+              and times directly with the Bureau of Meteorology.
+            </p>
+            {active.map((item, i) => (
+              <a key={i} href={item.link}>
+                {item.title}
+              </a>
+            ))}
+            <small>Feed issued {dateTime(feed.at)} AEST</small>
+          </div>
+        </aside>
+      )}
+      {cancelled.length > 0 && (
+        <details className="cancellations">
+          <summary>
+            {state} ·{" "}
+            {cancelled.length === 1
+              ? "Warning cancelled"
+              : cancelled.length + " warnings cancelled"}
+            {status === "unknown" || status === "unconfirmed"
+              ? " · Current status unknown"
+              : ""}
+          </summary>
+          {cancelled.map((item, i) => (
+            <a key={i} href={item.link}>
+              {item.title}
+            </a>
+          ))}
+          <small>
+            Bureau of Meteorology · Feed issued {dateTime(feed.at)} AEST. Other
+            warnings may apply.
+          </small>
+        </details>
+      )}
+    </>
   );
 }
 export function LocalPanel({

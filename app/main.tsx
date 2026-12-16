@@ -243,9 +243,9 @@ function App() {
   const marineText = blocked
     ? "Marine bulletin · windows paused"
     : verified
-      ? "No " +
+      ? "No active " +
         (nsw ? "NSW" : "QLD") +
-        " marine items · " +
+        " marine feed items · " +
         stamp(local(feed!.at)) +
         " AEST"
       : "Marine status unknown";

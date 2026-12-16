@@ -408,7 +408,7 @@ function App() {
             )}
             {!day || !a || !data ? (
               <section className="hero loading">
-                {f.busy ? (
+                {f.busy || (!f.error && !data) ? (
                   <>
                     <LoaderCircle className="spin" /> Loading {s.name} forecast…
                   </>
@@ -517,7 +517,11 @@ function App() {
                     </button>
                     <button
                       aria-label="Calendar"
-                      onClick={() => calendar.current?.showPicker()}
+                      onClick={() =>
+                        calendar.current?.showPicker
+                          ? calendar.current.showPicker()
+                          : calendar.current?.focus()
+                      }
                     >
                       <CalendarDays />
                       <input
@@ -538,6 +542,7 @@ function App() {
                   {days.map((d, i) => (
                     <button
                       key={d.date}
+                      title={"Daylight peak · " + (d.peak ?? "Unavailable")}
                       aria-pressed={pos === i}
                       disabled={d.peak == null}
                       onClick={() => choose(d)}
@@ -557,6 +562,7 @@ function App() {
                   />
                   <Conditions
                     a={a}
+                    day={day}
                     prev={data.rows[data.rows.indexOf(a.r) - 1]}
                   />
                 </div>

@@ -119,3 +119,38 @@ test("daylight peak and two full consecutive hours exclude twilight", () => {
 });
 test("Brisbane midnight rolls independently of client time zone", () =>
   assert.equal(local(Date.UTC(2025, 11, 31, 14)), "2026-01-01T00:00"));
+test("mismatched units and missing marine hours never become zero", async (t) => {
+  const { retrieve } = await import("../app/provider.ts");
+  const today = local(Date.now()).slice(0, 10);
+  const time = [today + "T00:00", today + "T01:00"];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    const sea = url.includes("marine-api");
+    return Response.json({
+      latitude: 0,
+      longitude: 0,
+      timezone: "Australia/Brisbane",
+      daily: {
+        time: [today],
+        sunrise: [today + "T05:00"],
+        sunset: [today + "T18:00"],
+      },
+      hourly_units: { wave_height: "m", wind_speed_10m: "km/h", rain: "inch" },
+      hourly: sea
+        ? { time: time.slice(1), wave_height: [1] }
+        : { time, wind_speed_10m: [5, 6], rain: [4, 2] },
+    });
+  });
+  const d = await retrieve(s);
+  assert.ok(d.rows[0].wave_height == null);
+  assert.equal(d.rows[1].rain, null);
+  assert.equal(d.rows[1].wave_height, 1);
+});
+test("rate limits are surfaced", async (t) => {
+  const { retrieve } = await import("../app/provider.ts");
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(null, { status: 429 }),
+  );
+  await assert.rejects(retrieve(s), /limit/);
+});

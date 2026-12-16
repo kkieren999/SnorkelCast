@@ -39,8 +39,21 @@ const dir = (d: number | null) =>
       " · " +
       d +
       "°";
-export function Conditions({ a, prev }: { a: Hour; prev?: Reading }) {
+export function Conditions({
+  a,
+  prev,
+  day,
+}: {
+  day: Day;
+  a: Hour;
+  prev?: Reading;
+}) {
   const { r, p, h } = a;
+  const levels = day.hours.map((v) => v.r.sea_level_height_msl);
+  const full =
+    levels.length === 24 && levels.every((v): v is number => v != null);
+  const high = full ? Math.max(...levels) : null,
+    low = full ? Math.min(...levels) : null;
   function item(
     Icon: typeof Wind,
     label: string,
@@ -144,6 +157,13 @@ export function Conditions({ a, prev }: { a: Hour; prev?: Reading }) {
           "Relative to mean",
         )}
         <p>
+          {high != null && low != null && (
+            <>
+              Offshore daily high {clock(levels.indexOf(high))}, low{" "}
+              {clock(levels.indexOf(low))}, range {(high - low).toFixed(2)}{" "}
+              m.{" "}
+            </>
+          )}
           Includes tidal effects. Local tide times and reef currents are
           unknown. Arrows compare the previous hour.
         </p>

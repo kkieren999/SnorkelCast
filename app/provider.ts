@@ -119,6 +119,8 @@ export async function retrieve(s: Site): Promise<Data> {
       b = w.daily.sunset[i];
     if (a?.startsWith(d) && b?.startsWith(d) && a < b) sun[d] = [a, b];
   });
+  const today = local(Date.now()).slice(0, 10);
+  if (!sun[today]) throw Error("Missing daylight hours for today");
   const rows = Array.from(
     w.map,
     ([time, r]) => ({ time, ...r, ...m.map.get(time) }) as Reading,
@@ -128,7 +130,7 @@ export async function retrieve(s: Site): Promise<Data> {
       (r) =>
         r.wave_height != null &&
         r.wind_speed_10m != null &&
-        r.time.startsWith(local(Date.now()).slice(0, 10)),
+        r.time.startsWith(today),
     )
   )
     throw Error("No current matching marine and weather data");

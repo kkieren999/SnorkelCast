@@ -40,10 +40,12 @@ const dir = (d: number | null) =>
       d +
       "°";
 export function Conditions({
+  kirra,
   a,
   prev,
   day,
 }: {
+  kirra?: boolean;
   day: Day;
   a: Hour;
   prev?: Reading;
@@ -130,7 +132,8 @@ export function Conditions({
       <div className="metric">
         <Eye />
         <div>
-          Clarity potential<small>Model estimate</small>
+          Clarity potential
+          <small>{kirra ? "Low confidence" : "Model estimate"}</small>
         </div>
         <b>{p ? labels[band(p.clarity)] + " · " + p.clarity : "Unavailable"}</b>
       </div>
@@ -415,6 +418,21 @@ export function Method() {
         item pauses recommendations across both reefs pending a fresh empty
         feed. This broad screen can include other districts. Empty results over
         an hour old are unknown. Always check the Bureau directly.
+      </p>
+      <h2>Kirra clarity validation</h2>
+      <p>
+        We compared 164 dates with paired Sentinel-2 water samples in 2023–26.
+        On 40 withheld dates in 2026, adding catchment rain and river discharge
+        did not consistently improve agreement with the two water-colour
+        measures. The clarity component therefore keeps its existing weights and
+        has low confidence. Satellite contrast above either historical upper
+        quartile, 20 mm of modelled rain in 72 hours at Kirra or near Uki, or a
+        Tweed daily mean of 10 m³/s at Uki lowers overall confidence. Sand
+        delivery dates are unavailable.{" "}
+        <a href="https://github.com/kkieren999/SnorkelCast/blob/main/docs/clarity.md">
+          See the audit and limitations
+        </a>
+        .
       </p>
       <h2>Data quality and confidence</h2>
       <p>

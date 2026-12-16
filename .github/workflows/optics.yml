@@ -20,37 +20,35 @@ jobs:
           import requests,re,io,os,json,concurrent.futures as cf,datetime as dt, csv
           from bs4 import BeautifulSoup as BS
           def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
-          urls={
-          'rls':'https://reeflifesurvey.com/data/',
-          'rls2':'https://reeflifesurvey.com/reef-life-survey-data/',
-          'rls3':'https://reeflifesurvey.com/sitemap_index.xml',
-          'aodn':'https://geoserver-123.aodn.org.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
-          'imos':'https://data.aodn.org.au/?prefix=IMOS/Remote_sensing/',
-          'sand':'https://www.tweedsandbypass.nsw.gov.au/operations/sand-delivery.html',
-          'sand2':'https://www.tweedsandbypass.nsw.gov.au/environmental-monitoring/reef-monitoring.html',
-          'sand3':'https://www.tweedsandbypass.nsw.gov.au/operations/sand-delivery',
-          'app':'https://itunes.apple.com/search?term=tweed%20sand&country=au&entity=software',
-          'archive':'https://archive.org/wayback/available?url=www.tweedsandbypass.nsw.gov.au/operations/sand-delivery.html',
-          'secchi':'https://www.data.qld.gov.au/api/3/action/package_search?q=secchi&rows=100',
-          'nasa':'https://oceancolor.gsfc.nasa.gov/resources/atbd/kd_490/',
-          'kd':'https://coastwatch.noaa.gov/erddap/search/index.csv?page=1&itemsPerPage=500&searchFor=kd490',
-          'cmems':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_NRT_009_101/product.stac.json',
-          'cm':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_MY_009_103/product.stac.json',
-          'optics':'https://data.marine.copernicus.eu/product/OCEANCOLOUR_GLO_BGC_L3_NRT_009_101/description',
-          'reef':'https://www.reefcheckaustralia.org/reef_data',
-          }
-          def run(k):
+          def check(k,url):
            try:
-            r=get(urls[k]);t=r.text;s=BS(t,'html.parser');out=str(s.title)
-            if k.startswith('rls') or k=='reef':out+=' '+str([a.get('href') for a in s.select('a[href]') if re.search('data|download|zip|csv|aodn|survey-site',a['href'])])[:2000]
-            if k=='aodn':out=str(re.findall(r'<Name>([^<>]*(?:rls|secchi|reef_life|attenuat|transpar)[^<>]*)</Name>',t,re.I))[:2500]
-            if k=='app':out=str([(a['trackName'],a.get('sellerUrl'),a.get('description','')[:300]) for a in r.json()['results']])
-            if k=='archive':out=t[:400]
-            if k=='secchi':out=str([a['name'] for a in r.json()['result']['results']])[:1300]
-            if k=='kd':out=str([x[-1] for x in list(csv.reader(io.StringIO(t)))[1:] if 'Sector' not in x[-1]])[:1200]
-            if k in ['cm','cmems']:out=str([a['href'] for a in r.json()['links'] if 'transp' in a['href'].lower() or 'opt' in a['href'].lower()][:8]) or 'none'
-            if k=='nasa':out=' '.join(s.stripped_strings)[-2100:]
-            print('OUT',k,r.status_code,len(t),out)
+            r=get(url); t=r.text;out=t[:110]
+            if k.startswith('sand'):
+             s=BS(t,'html.parser');out=[' '.join(s.stripped_strings)[-3000:], [x['href'] for x in s.select('a[href]') if re.search('pdf|xlsx|csv|sand.deliver',x['href'])][:7]]
+            elif k.startswith('cm'):
+             j=r.json();out=[list(j.get('properties',{}).keys()),[(n,a['href']) for n,a in j['assets'].items() if 'zarr' in a['href']][:5],str(j.get('properties',{}).get('cube:variables'))[:850]]
+            elif k.startswith('geos'):out=re.findall(r'<(?:\w+:)?Name>([^<>]*(?:rls|secchi|reef_life|attenuat|transpar|visibility)[^<>]*)</(?:\w+:)?Name>',t,re.I)[:50]
+            elif k=='aodn':out=re.findall(r'.{0,30}(?:secchi|rls|reef life).{0,80}',t,re.I)[:10]
+            elif k=='ar':out=[x['display_name'][:110] for x in r.json()['results'][:12]]
+            elif k=='nsw':out=[x['name'] for x in r.json()['result']['results']][:15]
+            elif k=='data':out=[(a['attributes']['titles'][0]['title'],a['id']) for a in r.json()['data'][:8]]
+            elif k=='noaa':out=[s for s in t.splitlines() if 'time_coverage_end' in s or 'long_name' in s or 'actual_range' in s][:15]
+            
+            print('OUT',k,r.status_code,len(t),str(out)[:2500])
            except Exception as e:print('OUT',k,str(e))
-          with cf.ThreadPoolExecutor(5) as pool:list(pool.map(run,urls))
+          urls={
+          'sand':'https://web.archive.org/web/20240315093545id_/https://tweedsandbypass.nsw.gov.au/operations/sand-delivery.html',
+          'sand2':'https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/environmental-monitoring/monthly-monitoring-summaries.html',
+          'geos1':'https://geoserver.imas.utas.edu.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
+          'geos2':'https://data.imas.utas.edu.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
+          'geos3':'https://geoserver-123.aodn.org.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
+          'aodn':'https://geoserver-123.aodn.org.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
+          'cmn':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_NRT_009_101/cmems_obs-oc_glo_bgc-transp_nrt_l3-multi-4km_P1D_202311/dataset.stac.json',
+          'cmy':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_MY_009_103/cmems_obs-oc_glo_bgc-transp_my_l3-multi-4km_P1D_202611/dataset.stac.json',
+          'noaa':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.das',
+          'ar':'https://api.openalex.org/works?search=Kirra%20reef%20sand%20bypassing&per_page=15',
+          'nsw':'https://data.nsw.gov.au/data/api/3/action/package_search?q=secchi&rows=50',
+          'data':'https://api.datacite.org/dois?query=titles.title:%22Reef%20Life%20Survey%22&page%5Bsize%5D=10'
+          }
+          with cf.ThreadPoolExecutor(5) as pool:list(pool.map(lambda k:check(k,urls[k]),urls))
           PY

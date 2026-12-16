@@ -473,10 +473,13 @@ export function Method() {
       </p>
       <p>
         The <a href="https://reg.bom.gov.au/rss/">Bureau of Meteorology</a>{" "}
-        Queensland and NSW marine feeds are checked on a 15-minute schedule. Any
-        listed item pauses recommendations in the corresponding state pending a
-        fresh empty feed. This broad screen can include other districts. Empty
-        results over an hour old are unknown. Always check the Bureau directly.
+        Queensland and NSW marine feeds are scheduled for checks every five
+        minutes. This page requests updates every minute while visible. Warnings
+        are matched by coastal waters, council or forecast district. A warning
+        for part of an area can cover fewer spots than shown. Unknown boundaries
+        pause recommendations as a precaution. Feeds older than 20 minutes
+        cannot clear warnings. Updates can be delayed. Always check the Bureau
+        directly.
       </p>
       <h2>Kirra clarity validation</h2>
       <p>

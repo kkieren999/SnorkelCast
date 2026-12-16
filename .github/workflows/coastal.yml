@@ -38,5 +38,6 @@ jobs:
           git add coast.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh public coastal data"
+            git pull --rebase origin coastal-data
             git push origin HEAD:coastal-data
           fi

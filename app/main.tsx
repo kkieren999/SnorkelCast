@@ -1,3 +1,4 @@
+import { localFeed, warningGroups } from "./areas";
 import { weatherWindow, tideAt, phase } from "./tides";
 import { RegionalClarity, WeatherHistory } from "./Regional";
 import { Water } from "./Water";
@@ -217,38 +218,34 @@ function App() {
     [dark, theme] = useState(() => readTheme()),
     [sort, order] = useState("Best window");
   const { feeds, refresh: refreshBase } = useFeeds();
-  const {
-    coast,
-    observations,
-    refresh: refreshLocal,
-    pending,
-    failed,
-  } = useCoast();
+  const { coast, observations, refresh: refreshLocal, pending } = useCoast();
   const refresh = () => {
     refreshBase();
     refreshLocal();
   };
   const nsw = sites[index].region === 2;
-  const feed = nsw ? coast.nswMarine : coast.marine;
+  const localWarnings = sites.map((site) =>
+    localFeed(site.region === 2 ? coast.nswMarine : coast.marine, site),
+  );
+  const feed = localWarnings[index];
   const status = marineStatus(feed, now);
   const pause = (i: number) =>
-    pending ||
-    failed ||
-    marineStatus(
-      sites[i].region === 2 ? coast.nswMarine : coast.marine,
-      now,
-    ) !== "quiet";
+    pending || marineStatus(localWarnings[i], now) !== "quiet";
   const blocked = status === "alert" || status === "unconfirmed";
-  const verified = !failed && status === "quiet";
-  const marineText = blocked
-    ? "Marine bulletin · windows paused"
-    : verified
-      ? "No active " +
-        (nsw ? "NSW" : "QLD") +
-        " marine feed items · " +
-        stamp(local(feed!.at)) +
-        " AEST"
-      : "Marine status unknown";
+  const verified = status === "quiet";
+  const marineText = pending
+    ? "Checking warnings…"
+    : blocked
+      ? status === "unconfirmed"
+        ? "Previous warning · check Bureau"
+        : "Warning check · windows paused"
+      : verified
+        ? "No local warnings listed · " + stamp(local(feed!.at)) + " AEST"
+        : feed
+          ? "Warnings overdue · " +
+            stamp(local(feed.at)) +
+            " AEST · check Bureau"
+          : "Warning feed unavailable · check Bureau";
   const adjusted = useMemo(
     () =>
       feeds.map((v, i) =>
@@ -418,11 +415,12 @@ function App() {
       <main className="wrap">
         {page === 1 ? (
           <>
-            <Alert feed={coast.marine} now={now} />
-            <Alert nsw feed={coast.nswMarine} now={now} />
+            {warningGroups(localWarnings).map(({ area, feed }) => (
+              <Alert key={area} area={area} feed={feed} now={now} />
+            ))}
           </>
         ) : (
-          <Alert nsw={nsw} feed={feed} now={now} />
+          <Alert area={sites[index].name} feed={feed} now={now} />
         )}
         {page === 2 ? (
           <Method />
@@ -458,6 +456,13 @@ function App() {
                   <small>
                     {regions[sites[i].region]} · {sites[i].access}
                   </small>
+                  {pause(i) && (
+                    <p>
+                      {marineStatus(localWarnings[i], now) === "alert"
+                        ? "Warning check · windows paused"
+                        : "Local warnings unverified · windows paused"}
+                    </p>
+                  )}
                   {sites[i].tidal ? (
                     <>
                       <p>
@@ -484,7 +489,7 @@ function App() {
                       {feeds[i].error ||
                         (!list.length
                           ? "Waiting for data"
-                          : "Check data freshness and state marine warnings. Ranking paused.")}
+                          : "Check data freshness and local warnings. Ranking paused.")}
                     </p>
                   ) : list.length ? (
                     <>

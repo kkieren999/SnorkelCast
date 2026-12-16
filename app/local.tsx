@@ -20,11 +20,59 @@ const remote =
   "https://raw.githubusercontent.com/kkieren999/SnorkelCast/coastal-data/coast.json";
 const waveUrl =
   "https://apps.des.qld.gov.au/data-sets/waves/wave-7dayopdata.csv";
+function validBulletin(feed?: Bulletin) {
+  return (
+    !!feed &&
+    Number.isFinite(feed.at) &&
+    feed.at <= Date.now() + 60000 &&
+    Array.isArray(feed.items) &&
+    feed.items.every(
+      (x) =>
+        x &&
+        typeof x.title === "string" &&
+        x.title.trim() &&
+        /^https?:\/\/(www\.|reg\.)?bom\.gov\.au\//.test(x.link) &&
+        (x.wind === undefined ||
+          (Array.isArray(x.wind) &&
+            x.wind.every(
+              (w) =>
+                w && typeof w.label === "string" && typeof w.areas === "string",
+            ))),
+    )
+  );
+}
 export function useCoast() {
   const [coast, set] = useState<Coast>({});
   const [observations, save] = useState<Record<string, Waves>>({});
-  const [failed, fail] = useState(false);
   const [pending, wait] = useState(true);
+  const checking = useRef(false);
+  async function refreshWarnings() {
+    if (checking.current) return;
+    checking.current = true;
+    const minute = Math.floor(Date.now() / 60000);
+    try {
+      const res = await fetch(
+        remote.replace("coast.json", "warnings.json") + "?minute=" + minute,
+        { cache: "no-store", signal: AbortSignal.timeout(10000) },
+      );
+      if (!res.ok) throw Error("Warning snapshot unavailable");
+      const fresh: Coast = await res.json();
+      set((old) => {
+        const next = { ...old };
+        for (const key of ["marine", "nswMarine"] as const) {
+          const f = fresh[key];
+          if (validBulletin(f) && f && f.at >= (old[key]?.at ?? 0))
+            next[key] = f;
+        }
+        return next;
+      });
+    } catch {
+      // The coastal snapshot supplies a second copy. Both expire by issue time.
+    } finally {
+      checking.current = false;
+      wait(false);
+    }
+  }
   function merge(incoming: Record<string, Waves>) {
     save((prev) =>
       Object.fromEntries(
@@ -53,18 +101,8 @@ export function useCoast() {
     const read = async () => {
       try {
         const data: Coast = await (await get(remote)).json();
-        if (
-          [data.marine, data.nswMarine].some(
-            (feed) =>
-              feed &&
-              !feed.items.every(
-                (x) =>
-                  typeof x.title === "string" &&
-                  /^https?:\/\/(www\.|reg\.)?bom\.gov\.au\//.test(x.link),
-              ),
-          )
-        )
-          throw Error();
+        for (const key of ["marine", "nswMarine"] as const)
+          if (!validBulletin(data[key])) delete data[key];
         if (data.buoys)
           merge(
             Object.fromEntries(
@@ -83,16 +121,13 @@ export function useCoast() {
           for (const key of ["marine", "nswMarine"] as const) {
             const previous = old[key],
               next = data[key];
-            if (previous && (!next || previous.at > next.at))
+            if (previous && (!next || previous.at >= next.at))
               latest[key] = previous;
           }
           return latest;
         });
-        fail(false);
       } catch {
-        fail(true);
-      } finally {
-        wait(false);
+        // Keep timestamped observations until expiry.
       }
     };
     const waves = async () => {
@@ -110,18 +145,34 @@ export function useCoast() {
   }
   useEffect(() => {
     refresh();
+    refreshWarnings();
+    const poll = setInterval(() => {
+      if (!document.hidden) refreshWarnings();
+    }, 60000);
     let i = 0;
     const id = setInterval(() => refresh(++i % 3 === 0), 600000);
     const resume = () => {
-      if (!document.hidden) refresh(false);
+      if (!document.hidden) {
+        refreshWarnings();
+        refresh(false);
+      }
     };
     document.addEventListener("visibilitychange", resume);
     return () => {
       clearInterval(id);
+      clearInterval(poll);
       document.removeEventListener("visibilitychange", resume);
     };
   }, []);
-  return { coast, observations, refresh, failed, pending };
+  return {
+    coast,
+    observations,
+    refresh: () => {
+      refreshWarnings();
+      refresh();
+    },
+    pending,
+  };
 }
 const dateTime = (at: number) =>
   new Date(at).toLocaleString("en-AU", {
@@ -134,16 +185,16 @@ const dateTime = (at: number) =>
 export function Alert({
   feed,
   now,
-  nsw,
+  area,
 }: {
-  nsw?: boolean;
+  area: string;
   feed?: Bulletin;
   now: number;
 }) {
   if (!feed?.items?.length) return null;
   const active = feed.items.filter((item) => !isCancellation(item));
   const cancelled = feed.items.filter(isCancellation);
-  const state = nsw ? "NSW" : "Queensland";
+  const uncertain = active.some((x) => x.unresolved);
   const status = marineStatus(feed, now);
   return (
     <>
@@ -153,13 +204,18 @@ export function Alert({
           <div>
             <b>
               {status === "alert"
-                ? state + " marine bulletin"
-                : state +
-                  " · Previous marine bulletin · current status unknown"}
+                ? area +
+                  (uncertain
+                    ? " · Check warning coverage"
+                    : " · Marine warning")
+                : area + " · Previous marine bulletin · current status unknown"}
             </b>
             <p>
-              Recommendations paused for this state. Check the affected areas
-              and times directly with the Bureau of Meteorology.
+              {uncertain
+                ? "The Bureau area could not be matched. Recommendations paused as a precaution."
+                : "Recommendations paused for this area."}{" "}
+              Check the affected areas and times directly with the Bureau of
+              Meteorology.
             </p>
             {active.map((item, i) => (
               <a key={i} href={item.link}>
@@ -173,7 +229,7 @@ export function Alert({
       {cancelled.length > 0 && (
         <details className="cancellations">
           <summary>
-            {state} ·{" "}
+            {area} ·{" "}
             {cancelled.length === 1
               ? "Warning cancelled"
               : cancelled.length + " warnings cancelled"}

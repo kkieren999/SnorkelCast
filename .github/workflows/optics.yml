@@ -23,18 +23,10 @@ jobs:
           def check(k,url):
            try:
             r=get(url); t=r.text;out=t[:110]
-            if k.startswith("list") and r.ok:out=[a[-1] for a in r.json()['table']['rows'] if re.search('kd|secchi|atten',str(a[-1]),re.I)][:80]
-            if k.startswith("kd"):out=t[:620]
-            if k=='im':out=re.findall('href="(.*?)"',t)
+            if k.startswith('reef'):out=[a.get('href') for a in BS(t,'html.parser').select('a[href]') if 'reef' in a['href'].lower() or '.pdf' in a['href'].lower()][:30];print('OUT',k,BS(t,'html.parser').get_text(' ',strip=True)[1500:2550])
             
             print('OUT',k,r.status_code,len(t),str(out)[:2500])
            except Exception as e:print('OUT',k,str(e))
-          urls={
-          'list1':'https://coastwatch.noaa.gov/erddap/search/index.json?page=1&itemsPerPage=500&searchFor=attenuation',
-          'list2':'https://coastwatch.pfeg.noaa.gov/erddap/search/index.json?page=1&itemsPerPage=500&searchFor=attenuation',
-          'list3':'https://coastwatch.pfeg.noaa.gov/erddap/search/index.json?page=1&itemsPerPage=500&searchFor=secchi',
-          'im':'https://thredds.aodn.org.au/thredds/catalog/IMOS/SRS/OC/gridded/catalog.xml',
-          'kd':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPN20S3AkdSCIDINEOF2kmDaily.csv?kd_490[(2026-10-01T12:00:00Z):1:(2026-10-05T12:00:00Z)][0][(-28.15):1:(-28.09)][(153.545)]',
-          'kd2':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[(2026-10-01T12:00:00Z):1:(2026-10-05T12:00:00Z)][0][(-28.15):1:(-28.05)][(153.545)]'}
+          urls={'reef':'https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/environmental-monitoring/reef-monitoring.html','reef2':'https://web.archive.org/web/20240315093545id_/https://tweedsandbypass.nsw.gov.au/operations/sand-delivery.html','reef3':'https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/publications-interesting-items-and-studies/studies.html'}
           with cf.ThreadPoolExecutor(5) as pool:list(pool.map(lambda k:check(k,urls[k]),urls))
           PY

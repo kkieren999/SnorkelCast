@@ -1,3 +1,4 @@
+import type { Catchment } from "./runoff.ts";
 import type { Data } from "./provider.ts";
 export type Sample = {
   at: number;
@@ -11,7 +12,7 @@ export type Tide = {
   range: number;
 };
 export type Bulletin = { at: number; items: { title: string; link: string }[] };
-export type Coast = {
+export type Coast = Catchment & {
   buoys?: Record<string, [number, number][]>;
   marine?: Bulletin;
   tides?: Record<string, Tide>;

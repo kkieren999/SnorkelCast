@@ -1,0 +1,35 @@
+{
+  "name": "snorkelcast",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test tests/*.ts",
+    "build": "tsc --noEmit && vite build app --base=/SnorkelCast/ --outDir=../site --emptyOutDir && cp site/index.html .",
+    "dev": "vite app"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kkieren999/SnorkelCast.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/kkieren999/SnorkelCast/issues"
+  },
+  "homepage": "https://github.com/kkieren999/SnorkelCast#readme",
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "lucide-react": "^1.92.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

@@ -23,32 +23,20 @@ jobs:
           def check(k,url):
            try:
             r=get(url); t=r.text;out=t[:110]
-            if k.startswith('sand'):
-             s=BS(t,'html.parser');out=[' '.join(s.stripped_strings)[-3000:], [x['href'] for x in s.select('a[href]') if re.search('pdf|xlsx|csv|sand.deliver',x['href'])][:7]]
-            elif k.startswith('cm'):
-             j=r.json();out=[list(j.get('properties',{}).keys()),[(n,a['href']) for n,a in j['assets'].items() if 'zarr' in a['href']][:5],str(j.get('properties',{}).get('cube:variables'))[:850]]
-            elif k.startswith('geos'):out=re.findall(r'<(?:\w+:)?Name>([^<>]*(?:rls|secchi|reef_life|attenuat|transpar|visibility)[^<>]*)</(?:\w+:)?Name>',t,re.I)[:50]
-            elif k=='aodn':out=re.findall(r'.{0,30}(?:secchi|rls|reef life).{0,80}',t,re.I)[:10]
-            elif k=='ar':out=[x['display_name'][:110] for x in r.json()['results'][:12]]
-            elif k=='nsw':out=[x['name'] for x in r.json()['result']['results']][:15]
-            elif k=='data':out=[(a['attributes']['titles'][0]['title'],a['id']) for a in r.json()['data'][:8]]
-            elif k=='noaa':out=[s for s in t.splitlines() if 'time_coverage_end' in s or 'long_name' in s or 'actual_range' in s][:15]
+            if k.startswith("sand"):out=[a.get("href") for a in BS(t,"html.parser").select("a[href]") if "pdf" in a['href'].lower() or 'xls' in a['href'].lower()][:14]
+            if k.startswith("kd"):
+             out=t[:360]+t[-220:]
+             if r.ok:print("SERIES"+k,json.dumps([[a[0][:10],float(a[-1])] for a in list(csv.reader(t.splitlines()))[2:] if a[-1]!='NaN'],separators=(',',':')))
+            if k=="gb":out=[(a["key"],a["title"]) for a in r.json()['results'][:4]]
             
             print('OUT',k,r.status_code,len(t),str(out)[:2500])
            except Exception as e:print('OUT',k,str(e))
           urls={
           'sand':'https://web.archive.org/web/20240315093545id_/https://tweedsandbypass.nsw.gov.au/operations/sand-delivery.html',
           'sand2':'https://web.archive.org/web/20240315id_/https://tweedsandbypass.nsw.gov.au/environmental-monitoring/monthly-monitoring-summaries.html',
-          'geos1':'https://geoserver.imas.utas.edu.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
-          'geos2':'https://data.imas.utas.edu.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
-          'geos3':'https://geoserver-123.aodn.org.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
-          'aodn':'https://geoserver-123.aodn.org.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
-          'cmn':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_NRT_009_101/cmems_obs-oc_glo_bgc-transp_nrt_l3-multi-4km_P1D_202311/dataset.stac.json',
-          'cmy':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_MY_009_103/cmems_obs-oc_glo_bgc-transp_my_l3-multi-4km_P1D_202611/dataset.stac.json',
-          'noaa':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.das',
-          'ar':'https://api.openalex.org/works?search=Kirra%20reef%20sand%20bypassing&per_page=15',
-          'nsw':'https://data.nsw.gov.au/data/api/3/action/package_search?q=secchi&rows=50',
-          'data':'https://api.datacite.org/dois?query=titles.title:%22Reef%20Life%20Survey%22&page%5Bsize%5D=10'
-          }
+          'kd1':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPN20S3AkdSCIDINEOF2kmDaily.csv?kd_490[(2023-01-01T12:00:00Z):1:(2026-10-31T12:00:00Z)][0][(-28.145)][(153.545)]',
+          'kd2':'https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[(2023-01-01T12:00:00Z):1:(2026-10-31T12:00:00Z)][0][(-28.145)][(153.545)]',
+          'gb':'https://api.gbif.org/v1/dataset/search?q=Reef%20Life%20Survey',
+          'imos':'https://thredds.aodn.org.au/thredds/catalog/IMOS/SRS/OC/catalog.xml'} 
           with cf.ThreadPoolExecutor(5) as pool:list(pool.map(lambda k:check(k,urls[k]),urls))
           PY

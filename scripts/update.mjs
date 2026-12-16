@@ -1,3 +1,5 @@
+import { archive } from "./archive.mjs";
+import { regional, inland } from "./regional.mjs";
 import { discharge, catchmentRain, pair } from "./catchment.mjs";
 import fs from "node:fs";
 import { warnings, tides, buoyHistory, tweedLevel } from "./coastal.mjs";
@@ -20,6 +22,8 @@ async function update(key, load, interval) {
   }
 }
 await Promise.all([
+  update("inland", inland, 2 * 3600000),
+  update("regional", () => regional(coast.regional), 12 * 3600000),
   update("marine", warnings, 0),
   update("nswMarine", () => warnings(true), 0),
   update("discharge", discharge, 6 * 3600000),
@@ -43,4 +47,5 @@ await Promise.all([
   update("tweedLevel", tweedLevel, 1500000),
   update("samples", () => satellite(coast.samples), 43200000),
 ]);
+await update("trials", () => archive(coast), 3600000);
 fs.writeFileSync(path, JSON.stringify(coast, null, 2) + "\n");

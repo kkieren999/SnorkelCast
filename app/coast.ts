@@ -23,6 +23,7 @@ export type Bulletin = {
   }[];
 };
 export type Coast = Catchment & {
+  trials?: import("./validation.ts").Archive;
   offshore?: Record<string, Offshore>;
   buoys?: Record<string, [number, number][]>;
   marine?: Bulletin;
@@ -33,6 +34,12 @@ export type Coast = Catchment & {
   tweedLevel?: { at: number; height: number; previous?: number };
 
   samples?: Sample[];
+  regional?: Record<string, Sample[]>;
+  inlandAt?: number;
+  inland?: Record<
+    string,
+    { rain: Record<string, number>; soil: Record<string, number> }
+  >;
 };
 export type Waves = Map<number, number>;
 export const hourMs = 3600000;

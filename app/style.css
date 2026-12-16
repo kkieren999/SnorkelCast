@@ -133,7 +133,6 @@ summary,
 .opportunity,
 aside,
 .loading,
-.menu button,
 .bands,
 .bands small {
   display: flex;
@@ -247,30 +246,6 @@ main.wrap {
 }
 .hero button:hover:not(:disabled) {
   color: #91fff3;
-}
-.menu {
-  position: absolute;
-  top: 105%;
-  background: var(--paper);
-  border-radius: 14px;
-  padding: 7px;
-  z-index: 5;
-  box-shadow: 0 6px 24px #001e4344;
-  color: var(--ink);
-  width: 235px;
-}
-.menu button {
-  padding: 12px;
-  gap: 8px;
-  width: 100%;
-  border-radius: 8px;
-}
-.hero .menu button:hover:not(:disabled) {
-  color: var(--accent);
-  background: var(--tint);
-}
-.menu button svg:last-child {
-  margin-left: auto;
 }
 .sub {
   color: #e2f1fe;

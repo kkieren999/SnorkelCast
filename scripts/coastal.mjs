@@ -1,13 +1,15 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 export const rss =
   "https://reg.bom.gov.au/fwo/IDZ00070.warnings_marine_qld.xml";
+export const nswRSS =
+  "https://reg.bom.gov.au/fwo/IDZ00068.warnings_marine_nsw.xml";
 const station = "gold-coast-seaway-tide-gauge-predicted-interval-data";
 async function get(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw Error("Provider HTTP " + res.status);
   return res.text();
 }
-export function parseMarine(xml, now) {
+export function parseMarine(xml, now, nsw = false) {
   if (xml.includes("<!DOCTYPE") || XMLValidator.validate(xml) !== true)
     throw Error("Invalid RSS");
   const channel = new XMLParser({ isArray: (name) => name === "item" }).parse(
@@ -15,8 +17,12 @@ export function parseMarine(xml, now) {
   )?.rss?.channel;
   const at = Date.parse(channel?.lastBuildDate);
   if (
-    !channel?.title?.includes("Queensland - marine areas") ||
-    channel.link !== rss ||
+    !channel?.title?.includes(
+      nsw
+        ? "New South Wales / Australian Capital Territory - marine areas"
+        : "Queensland - marine areas",
+    ) ||
+    channel.link !== (nsw ? nswRSS : rss) ||
     !Number.isFinite(at) ||
     at > now + 60000 ||
     now - at > 3600000
@@ -35,8 +41,8 @@ export function parseMarine(xml, now) {
   });
   return { at, items };
 }
-export async function warnings() {
-  return parseMarine(await get(rss), Date.now());
+export async function warnings(nsw = false) {
+  return parseMarine(await get(nsw ? nswRSS : rss), Date.now(), nsw);
 }
 export function parseTides(csv) {
   if (

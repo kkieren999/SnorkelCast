@@ -1,9 +1,10 @@
+import { Explorer, lastSite, save, TidalDay, SiteNote } from "./Explorer";
 import { unsettled } from "./optics";
 import { RunoffPanel } from "./RunoffPanel";
 import { evidence } from "./runoff";
 import { Alert, LocalPanel, useCoast } from "./local";
 import { refine, marineStatus, claritySignal, asUTC } from "./coast";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ChevronDown,
@@ -24,8 +25,8 @@ import {
 import "@fontsource-variable/manrope";
 import "./style.css";
 import logo from "./wave.svg";
-import { sites } from "./sites";
-import { retrieve, local, interval, stale, type Data } from "./provider";
+import { sites, regions } from "./sites";
+import { retrieveGroup, local, interval, stale, type Data } from "./provider";
 import {
   forecast,
   labels,
@@ -79,36 +80,48 @@ function useFeeds() {
     if (loading.current) return;
     loading.current = true;
     last.current = Date.now();
+    const groups = [
+      sites.filter((s) => s.station),
+      sites.filter((s) => !s.station && !s.tidal),
+      sites.filter((s) => s.tidal),
+    ];
     await Promise.all(
-      sites.map(async (s, i) => {
+      groups.map(async (group) => {
+        const indexes = group.map((s) => sites.indexOf(s));
         if (
           !force &&
-          feeds[i].data &&
-          Date.now() - feeds[i].data!.at < interval
+          indexes.every(
+            (i) => feeds[i].data && Date.now() - feeds[i].data!.at < interval,
+          )
         )
           return;
-        function update(changes: Partial<(typeof feeds)[number]>) {
-          set((old) => old.map((v, j) => (j === i ? { ...v, ...changes } : v)));
-        }
-        update({ busy: true, error: "" });
-        try {
-          const data = await retrieve(s);
-          update({ data, busy: false, cached: false });
+        set((old) =>
+          old.map((v, i) =>
+            indexes.includes(i) ? { ...v, busy: true, error: "" } : v,
+          ),
+        );
+        const result = await retrieveGroup(group).catch((e) =>
+          e instanceof Error ? e : new Error("Forecast unavailable"),
+        );
+        const updates = indexes.map((i, k) => {
           try {
-            localStorage.setItem("sc3" + i, JSON.stringify(data));
-          } catch {}
-        } catch (e) {
-          update({
-            busy: false,
-            cached: true,
-            error:
-              e instanceof Error && e.name === "TimeoutError"
-                ? "Forecast request timed out."
-                : e instanceof Error
-                  ? e.message
-                  : "Forecast unavailable.",
-          });
-        }
+            if (result instanceof Error) throw result;
+            const data = result[k]();
+            try {
+              localStorage.setItem("sc3" + i, JSON.stringify(data));
+            } catch {}
+            return { data, busy: false, cached: false, error: "" };
+          } catch (e) {
+            return {
+              busy: false,
+              cached: true,
+              error: e instanceof Error ? e.message : "Forecast unavailable",
+            };
+          }
+        });
+        set((old) =>
+          old.map((v, i) => ({ ...v, ...updates[indexes.indexOf(i)] })),
+        );
       }),
     );
     loading.current = false;
@@ -181,10 +194,9 @@ function readTheme() {
 }
 function App() {
   const [now, tick] = useState(Date.now),
-    [index, site] = useState(0),
+    [index, site] = useState(lastSite),
     [selected, select] = useState(""),
     [chosen, pick] = useState<number>(),
-    [menu, show] = useState(false),
     [page, go] = useState(0),
     [dark, theme] = useState(() => readTheme()),
     [sort, order] = useState("Best window");
@@ -200,16 +212,35 @@ function App() {
     refreshBase();
     refreshLocal();
   };
-  const status = marineStatus(coast.marine, now);
+  const nsw = sites[index].region === 2;
+  const feed = nsw ? coast.nswMarine : coast.marine;
+  const status = marineStatus(feed, now);
+  const pause = (i: number) =>
+    pending ||
+    failed ||
+    marineStatus(
+      sites[i].region === 2 ? coast.nswMarine : coast.marine,
+      now,
+    ) !== "quiet";
   const blocked = status === "alert" || status === "unconfirmed";
   const verified = !failed && status === "quiet";
   const marineText = blocked
     ? "Marine bulletin · windows paused"
     : verified
-      ? "No QLD marine items · " + stamp(local(coast.marine!.at)) + " AEST"
+      ? "No " +
+        (nsw ? "NSW" : "QLD") +
+        " marine items · " +
+        stamp(local(feed!.at)) +
+        " AEST"
       : "Marine status unknown";
-  const adjusted = feeds.map((v, i) =>
-    v.data ? refine(v.data, observations[sites[i].station], now) : undefined,
+  const adjusted = useMemo(
+    () =>
+      feeds.map((v, i) =>
+        v.data
+          ? refine(v.data, observations[sites[i].station], now)
+          : undefined,
+      ),
+    [feeds, observations, now],
   );
 
   const time = local(now),
@@ -233,12 +264,30 @@ function App() {
       refresh();
     }
   }, [today]);
-  const lists = feeds.map((v, i) =>
-    v.data && now - v.data.at < 86400000
-      ? forecast(sites[i], adjusted[i]!.data, today).map((d) =>
-          blocked || pending ? { ...d, window: undefined } : d,
-        )
-      : [],
+  const raw = useMemo(
+    () => adjusted.map((v, i) => (v ? forecast(sites[i], v.data, today) : [])),
+    [adjusted, today],
+  );
+  const lists = raw.map((days, i) =>
+    !feeds[i].data || now - feeds[i].data!.at >= 86400000
+      ? []
+      : pause(i) || stale(feeds[i].data!, now)
+        ? days.map((d) => ({ ...d, window: undefined }))
+        : days,
+  );
+  const eligible = (i: number) =>
+    !pause(i) &&
+    !!feeds[i].data &&
+    !stale(feeds[i].data!, now) &&
+    !sites[i].tidal;
+  const explorer = (
+    <Explorer
+      index={index}
+      choose={change}
+      compare={() => go(1)}
+      days={lists}
+      paused={sites.map((_, i) => !eligible(i))}
+    />
   );
   const days = lists[index],
     day = days.find((d) => d.date === date) ?? days[0],
@@ -260,7 +309,7 @@ function App() {
       : null;
   const age = data ? Math.max(0, Math.floor((now - data.at) / 60000)) : 0,
     old = data && stale(data, now);
-  const next = opportunity(days, today, hour);
+  const next = eligible(index) ? opportunity(days, today, hour) : undefined;
   function choose(d?: Day, h?: number) {
     select(d?.date ?? "");
     pick(h);
@@ -268,46 +317,32 @@ function App() {
   function change(i: number, d?: Day) {
     site(i);
     choose(d);
-    show(false);
+    save("lastSpot", sites[i].name);
     go(0);
     window.scrollTo(0, 0);
   }
   const active = day?.date === today && hour === h;
   const win =
-    !blocked && !pending && day?.complete
+    verified && !pending && day?.complete
       ? best(day.hours, day.date === today ? hour + 1 : 0)
       : undefined;
   const rows = lists.map((list, i) => ({
     list,
     i,
-    top: opportunity(list, today, hour),
+    top: eligible(i) ? opportunity(list, today, hour) : undefined,
     current: list.find((d) => d.date === today)?.hours.find((a) => a.h === hour)
       ?.p,
   }));
-  const comparable =
-    !blocked &&
-    !pending &&
-    adjusted.every((v) => v?.ready === adjusted[0]?.ready) &&
-    rows.every(
-      (v) =>
-        v.list.length === 7 &&
-        v.list.every((d) => d.complete) &&
-        !stale(feeds[v.i].data!, now),
-    );
   const rank = (v: (typeof rows)[number]) =>
-    sort === "Now"
-      ? v.current?.value
-      : sort === "Today"
-        ? v.list[0]?.peak
-        : v.top?.w.avg;
+    !eligible(v.i)
+      ? undefined
+      : sort === "Now"
+        ? v.current?.value
+        : sort === "Today"
+          ? v.list[0]?.peak
+          : v.top?.w.avg;
   return (
-    <div
-      className={dark ? "app dark" : "app"}
-      onClick={() => show(false)}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") show(false);
-      }}
-    >
+    <div className={dark ? "app dark" : "app"}>
       <header>
         <div className="wrap top">
           <button className="brand" onClick={() => change(index)}>
@@ -358,20 +393,23 @@ function App() {
         </div>
       </header>
       <main className="wrap">
-        <Alert feed={coast.marine} now={now} />
+        {page === 1 ? (
+          <>
+            <Alert feed={coast.marine} now={now} />
+            <Alert nsw feed={coast.nswMarine} now={now} />
+          </>
+        ) : (
+          <Alert nsw={nsw} feed={feed} now={now} />
+        )}
         {page === 2 ? (
           <Method />
         ) : page === 1 ? (
           <section className="card compare">
             <div className="row">
-              <h2>Compare reefs</h2>
+              <h2>Compare locations</h2>
               <label>
                 Sort by{" "}
-                <select
-                  disabled={!comparable}
-                  value={sort}
-                  onChange={(e) => order(e.target.value)}
-                >
+                <select value={sort} onChange={(e) => order(e.target.value)}>
                   {["Best window", "Today", "Now"].map((l) => (
                     <option key={l}>{l}</option>
                   ))}
@@ -379,84 +417,90 @@ function App() {
               </label>
             </div>
             <p>
-              Daily daylight peaks · Select a day to explore. Both sites can
-              share one offshore grid. Small differences may reflect assumed
-              shelter.
+              Daylight peaks in AEST. Scores use experimental exposure
+              assumptions and may share offshore grids. Only Kirra and Palm
+              Beach use buoy corrections. Stale or unverified forecasts and
+              tidal sites are excluded from ranking.
             </p>
-            {!comparable && (
-              <p>
-                Ranking paused. Both forecasts need comparable buoy coverage,
-                fresh complete data and no outstanding marine bulletin.
-              </p>
-            )}
-            {(comparable
-              ? rows.sort((a, b) => (rank(b) ?? -1) - (rank(a) ?? -1))
-              : rows
-            ).map(({ list, i, top, current }) => (
-              <section key={i}>
-                <button onClick={() => change(i)}>
-                  <h2>
-                    {sites[i].name}
-                    <ArrowRight />
-                  </h2>
-                </button>
-                {list.length ? (
-                  <>
+            {rows
+              .sort((a, b) => (rank(b) ?? -1) - (rank(a) ?? -1))
+              .map(({ list, i, top, current }) => (
+                <section key={i}>
+                  <button onClick={() => change(i)}>
+                    <h2>
+                      {sites[i].name}
+                      <ArrowRight />
+                    </h2>
+                  </button>
+                  <small>
+                    {regions[sites[i].region]} · {sites[i].access}
+                  </small>
+                  {sites[i].tidal ? (
+                    <p>Weather only · Local currents unresolved</p>
+                  ) : !eligible(i) ? (
                     <p>
-                      Now {current?.value ?? "—"} · Clarity{" "}
-                      {current?.clarity ?? "—"} ·{" "}
-                      {confidence(
-                        list[0],
-                        today,
-                        stale(feeds[i].data!, now) ||
-                          !adjusted[i]?.ready ||
-                          (i === 0 && unsettled(current ?? null)) ||
-                          (i === 0 &&
-                            evidence(
-                              coast,
-                              time.slice(0, 13) + ":00",
-                              now,
-                              current?.rain72 ?? null,
-                            ).concern) ||
-                          (i === 0 &&
-                            !!claritySignal(coast.samples ?? [], now)
-                              ?.elevated),
-                      )}{" "}
-                      confidence · Updated{" "}
-                      {Math.max(
-                        0,
-                        Math.floor((now - feeds[i].data!.at) / 60000),
-                      )}{" "}
-                      min ago {stale(feeds[i].data!, now) && "· Stale"}
+                      {feeds[i].error ||
+                        (!list.length
+                          ? "Waiting for data"
+                          : "Check data freshness and state marine warnings. Ranking paused.")}
                     </p>
-                    <div className="week heat">
-                      {list.map((d) => (
-                        <button
-                          disabled={d.peak == null}
-                          key={d.date}
-                          onClick={() => change(i, d)}
-                          style={{
-                            background:
-                              d.peak == null ? "#ccc" : colors[band(d.peak)],
-                          }}
-                        >
-                          {d.date === today ? "Today" : short(d.date)}
-                          <b>{d.peak ?? "—"}</b>
-                        </button>
-                      ))}
-                    </div>
-                    {top && comparable && (
+                  ) : list.length ? (
+                    <>
                       <p>
-                        Best window · {fmt(top.d.date)}, {span(top.w.start)} ·{" "}
-                        {top.w.avg}/100
+                        Now {current?.value ?? "—"} · Clarity{" "}
+                        {current?.clarity ?? "—"} ·{" "}
+                        {confidence(
+                          list[0],
+                          today,
+                          stale(feeds[i].data!, now) ||
+                            !adjusted[i]?.ready ||
+                            (i === 0 && unsettled(current ?? null)) ||
+                            (i === 0 &&
+                              evidence(
+                                coast,
+                                time.slice(0, 13) + ":00",
+                                now,
+                                current?.rain72 ?? null,
+                              ).concern) ||
+                            (i === 0 &&
+                              !!claritySignal(coast.samples ?? [], now)
+                                ?.elevated),
+                        )}{" "}
+                        confidence · Updated{" "}
+                        {Math.max(
+                          0,
+                          Math.floor((now - feeds[i].data!.at) / 60000),
+                        )}{" "}
+                        min ago {stale(feeds[i].data!, now) && "· Stale"}
                       </p>
-                    )}
-                  </>
-                ) : (
-                  <p>{feeds[i].error || "Waiting for data"}</p>
-                )}
-              </section>
-            ))}
+                      <div className="week heat">
+                        {list.map((d) => (
+                          <button
+                            disabled={d.peak == null}
+                            key={d.date}
+                            onClick={() => change(i, d)}
+                            style={{
+                              background:
+                                d.peak == null ? "#ccc" : colors[band(d.peak)],
+                            }}
+                          >
+                            {d.date === today ? "Today" : short(d.date)}
+                            <b>{d.peak ?? "—"}</b>
+                          </button>
+                        ))}
+                      </div>
+                      {top && (
+                        <p>
+                          Best window · {fmt(top.d.date)}, {span(top.w.start)} ·{" "}
+                          {top.w.avg}/100
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p>{feeds[i].error || "Waiting for data"}</p>
+                  )}
+                </section>
+              ))}
           </section>
         ) : (
           <>
@@ -473,128 +517,141 @@ function App() {
               </aside>
             )}
             {!day || !a || !data ? (
-              <section className="hero loading">
-                {f.busy || (!f.error && !data) ? (
-                  <>
-                    <LoaderCircle className="spin" /> Loading {s.name} forecast…
-                  </>
-                ) : (
-                  <>
-                    <h2>Forecast unavailable</h2>
-                    <button onClick={() => refresh()}>Try again</button>
-                  </>
-                )}
+              <section className="hero">
+                <div>{explorer}</div>
+                <div className="loading">
+                  {f.busy || (!f.error && !data) ? (
+                    <>
+                      <LoaderCircle className="spin" /> Loading {s.name}{" "}
+                      forecast…
+                    </>
+                  ) : (
+                    <>
+                      <h2>Forecast unavailable</h2>
+                      <button onClick={() => refresh()}>Try again</button>
+                    </>
+                  )}
+                </div>
               </section>
             ) : (
               <>
                 <section className="hero">
-                  <div className="location">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        show(!menu);
-                      }}
-                      aria-expanded={menu}
-                    >
-                      {s.name} <ChevronDown />
-                    </button>
-                    {menu && (
-                      <div className="menu">
-                        {sites.map((v, i) => (
-                          <button key={v.name} onClick={() => change(i)}>
-                            <MapPin />
-                            {v.name}
-                            {i === index && <Check />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                  {explorer}
+                  <div className="regionLine">
+                    {regions[s.region]} · {s.access}
                   </div>
                   <div className="sub">
                     {fmt(day.date)} <span>·</span>{" "}
-                    {active ? "Now, " + stamp(time) : clock(h)} AEST
+                    {active ? "Now, " + stamp(time) : clock(h)} AEST{" "}
+                    {nsw && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        {new Date(a.r.time + "+10:00").toLocaleString("en-AU", {
+                          timeZone: "Australia/Sydney",
+                          weekday: "short",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}{" "}
+                        NSW
+                      </>
+                    )}
                   </div>
-                  <div className="reading">
-                    <div className="ring">
-                      <svg viewBox="0 0 120 120">
-                        <circle cx="60" cy="60" r="54" stroke="#ffffff36" />
-                        <circle
-                          cx="60"
-                          cy="60"
-                          r="54"
-                          pathLength="100"
-                          strokeDasharray={(n ?? 0) + " 100"}
-                          stroke={n != null ? colors[band(n)] : "none"}
-                        />
-                      </svg>
-                      <b>{n ?? "—"}</b>
-                      <small>out of 100</small>
-                    </div>
-                    <div>
-                      <h1>{n != null ? labels[band(n)] : "Unavailable"}</h1>
+                  {s.tidal ? (
+                    <div className="tidalHero">
+                      <h2>Weather only</h2>
                       <p>
-                        {blocked
-                          ? "Check the Bureau bulletin before planning a trip. This score describes conditions only."
-                          : info?.concern
-                            ? info.message
-                            : signal?.elevated
-                              ? "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
-                              : info && p
-                                ? (p.parts[1] < 60 || unsettled(p)
-                                    ? "Recent waves may keep sand suspended."
-                                    : p.parts[2] < 60
-                                      ? "Wind may make the surface choppy."
-                                      : "Wave and wind scores are separate from clarity.") +
-                                  " " +
-                                  (info.incomplete
-                                    ? "Runoff data is incomplete."
-                                    : "Clarity remains uncertain.")
-                                : summary(a)}
+                        Tidal currents and boat traffic can dominate here. No
+                        suitability score or entry window.
                       </p>
-                      <div className="confidence">
-                        <Signal />
-                        {confidence(
-                          day,
-                          today,
-                          !!old ||
-                            !!signal?.elevated ||
-                            !!info?.concern ||
-                            (!!info && unsettled(a.p)) ||
-                            !adjusted[index]?.ready,
-                        )}{" "}
-                        confidence
-                        {!a.light && " · Night or twilight"}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="reading">
+                        <div className="ring">
+                          <svg viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="54" stroke="#ffffff36" />
+                            <circle
+                              cx="60"
+                              cy="60"
+                              r="54"
+                              pathLength="100"
+                              strokeDasharray={(n ?? 0) + " 100"}
+                              stroke={n != null ? colors[band(n)] : "none"}
+                            />
+                          </svg>
+                          <b>{n ?? "—"}</b>
+                          <small>out of 100</small>
+                        </div>
+                        <div>
+                          <h1>{n != null ? labels[band(n)] : "Unavailable"}</h1>
+                          <p>
+                            {blocked
+                              ? "Check the Bureau bulletin before planning a trip. This score describes conditions only."
+                              : info?.concern
+                                ? info.message
+                                : signal?.elevated
+                                  ? "Satellite colour suggests possible turbidity. Clarity may be lower than modelled."
+                                  : info && p
+                                    ? (p.parts[1] < 60 || unsettled(p)
+                                        ? "Recent waves may keep sand suspended."
+                                        : p.parts[2] < 60
+                                          ? "Wind may make the surface choppy."
+                                          : "Wave and wind scores are separate from clarity.") +
+                                      " " +
+                                      (info.incomplete
+                                        ? "Runoff data is incomplete."
+                                        : "Clarity remains uncertain.")
+                                    : summary(a)}
+                          </p>
+                          <div className="confidence">
+                            <Signal />
+                            {confidence(
+                              day,
+                              today,
+                              !!old ||
+                                !!signal?.elevated ||
+                                !!info?.concern ||
+                                (!!info && unsettled(a.p)) ||
+                                !adjusted[index]?.ready,
+                            )}{" "}
+                            confidence
+                            {!a.light && " · Night or twilight"}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                  <button
-                    className="window"
-                    disabled={!win || old}
-                    onClick={() => win && pick(win.start)}
-                  >
-                    <div>
-                      <Sunrise />{" "}
-                      {blocked
-                        ? "Marine bulletin"
-                        : pos === 0
-                          ? "Best window today"
-                          : "Best window"}
-                    </div>
-                    <b>
-                      {pending
-                        ? "Checking…"
-                        : blocked
-                          ? "Windows paused"
-                          : old
-                            ? "Stale data"
-                            : win
-                              ? span(win.start)
-                              : day.complete
-                                ? "No window left"
-                                : "Partial data"}
-                      {win && !old && <ArrowRight />}
-                    </b>
-                  </button>
+                      <button
+                        className="window"
+                        disabled={!win || old}
+                        onClick={() => win && pick(win.start)}
+                      >
+                        <div>
+                          <Sunrise />{" "}
+                          {blocked
+                            ? "Marine bulletin"
+                            : pos === 0
+                              ? "Best window today"
+                              : "Best window"}
+                        </div>
+                        <b>
+                          {pending
+                            ? "Checking…"
+                            : blocked
+                              ? "Windows paused"
+                              : !verified
+                                ? "Check warnings"
+                                : old
+                                  ? "Stale data"
+                                  : win
+                                    ? span(win.start)
+                                    : day.complete
+                                      ? "No window left"
+                                      : "Partial data"}
+                          {win && !old && <ArrowRight />}
+                        </b>
+                      </button>
+                    </>
+                  )}
                 </section>
                 <div className="row dates">
                   <h2>7-day forecast</h2>
@@ -644,38 +701,55 @@ function App() {
                   {days.map((d, i) => (
                     <button
                       key={d.date}
-                      title={"Daylight peak · " + (d.peak ?? "Unavailable")}
+                      title={
+                        s.tidal
+                          ? fmt(d.date)
+                          : "Daylight peak · " + (d.peak ?? "Unavailable")
+                      }
                       aria-pressed={pos === i}
-                      disabled={d.peak == null}
+                      disabled={!s.tidal && d.peak == null}
                       onClick={() => choose(d)}
                     >
                       <span>{d.date === today ? "Today" : short(d.date)}</span>
-                      <Score n={d.peak} />
+                      {s.tidal ? (
+                        <b>{fmt(d.date, { month: "short", day: "numeric" })}</b>
+                      ) : (
+                        <Score n={d.peak} />
+                      )}
                     </button>
                   ))}
                 </div>
-                <div className="dashboard">
-                  <Chart
-                    key={day.date}
-                    day={day}
-                    hour={h}
-                    pick={pick}
-                    now={day.date === today ? hour : undefined}
-                  />
-                  <Conditions
-                    a={a}
-                    day={day}
-                    kirra={!!info}
-                    prev={data.rows[data.rows.indexOf(a.r) - 1]}
-                  />
-                </div>
-                <LocalPanel
-                  s={s}
-                  r={a.r}
-                  coast={coast}
-                  buoy={adjusted[index]!}
-                  now={now}
-                />
+                {s.tidal ? (
+                  <TidalDay day={day} h={h} pick={pick} />
+                ) : (
+                  <>
+                    <div className="dashboard">
+                      <Chart
+                        key={day.date}
+                        day={day}
+                        hour={h}
+                        pick={pick}
+                        now={day.date === today ? hour : undefined}
+                      />
+                      <Conditions
+                        a={a}
+                        day={day}
+                        kirra={!!info}
+                        prev={data.rows[data.rows.indexOf(a.r) - 1]}
+                      />
+                    </div>
+                    {s.station && (
+                      <LocalPanel
+                        s={s}
+                        r={a.r}
+                        coast={coast}
+                        buoy={adjusted[index]!}
+                        now={now}
+                      />
+                    )}
+                  </>
+                )}
+                <SiteNote index={index} />
                 {info && (
                   <RunoffPanel conditions={a.p} info={info} time={a.r.time} />
                 )}
@@ -702,15 +776,19 @@ function App() {
                     <ArrowRight />
                   </button>
                 )}
-                <div className="lower">
-                  <History a={a} day={day} s={s} grid={data.grid} />
-                </div>
+                {!s.tidal && (
+                  <div className="lower">
+                    <History a={a} day={day} s={s} grid={data.grid} />
+                  </div>
+                )}
               </>
             )}
           </>
         )}
         {(page !== 0 || !a) && <Safety s={s} marine={marineText} />}
         <footer>
+          Region artwork is illustrative · Times use AEST throughout
+          <br />
           Uki flow via{" "}
           <a href="https://www.bom.gov.au/waterdata/">
             Bureau of Meteorology Water Data Online

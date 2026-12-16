@@ -31,7 +31,12 @@ import {
   colors,
 } from "./model";
 import { clock, span } from "./chart";
-import { type Site, unsupported, sites as sitesForMethod } from "./sites";
+import {
+  mapLink,
+  type Site,
+  unsupported,
+  sites as sitesForMethod,
+} from "./sites";
 import type { Reading } from "./provider";
 const dir = (d: number | null) =>
   d == null
@@ -191,9 +196,23 @@ export function Safety({ s, marine }: { s: Site; marine: string }) {
       <ShieldAlert />
       <div>
         <b>Suitability only. {marine}. Closure status unknown.</b> Check{" "}
-        <a href="https://www.bom.gov.au/qld/warnings/">BOM marine warnings</a>{" "}
+        <a
+          href={
+            s.region === 2
+              ? "https://www.bom.gov.au/nsw/warnings/"
+              : "https://www.bom.gov.au/qld/warnings/"
+          }
+        >
+          BOM marine warnings
+        </a>{" "}
         and{" "}
-        <a href={"https://beachsafe.org.au/beach/qld/gold-coast/" + s.beach}>
+        <a
+          href={
+            s.beach
+              ? "https://beachsafe.org.au/beach/qld/gold-coast/" + s.beach
+              : "https://beachsafe.org.au/"
+          }
+        >
           Beachsafe
         </a>{" "}
         before going. Respect closures, check currents, breaking surf, entry and
@@ -375,13 +394,26 @@ export function Method() {
       <h2>Local assumptions</h2>
       {sitesForMethod.map((s) => (
         <p key={s.name}>
-          <a href={"https://experiencegoldcoast.com/places-to-go/" + s.slug}>
+          <a
+            href={
+              s.slug
+                ? "https://experiencegoldcoast.com/places-to-go/" + s.slug
+                : mapLink(s)
+            }
+          >
             {s.name}
           </a>{" "}
-          ({s.lat}, {s.lon}). {s.description} Assumed open bearing {s.facing}°,
-          maximum reduction {Math.round(s.shelter * 100)}% from the opposite
-          direction, interpolated by cosine. Wave memory decays over{" "}
-          {s.recovery} hours.
+          ({s.lat}, {s.lon}). {s.description}{" "}
+          {s.tidal ? (
+            "Weather only. Local flows are unresolved."
+          ) : (
+            <>
+              Assumed open bearing {s.facing}°, maximum reduction{" "}
+              {Math.round(s.shelter * 100)}% from the opposite direction,
+              interpolated by cosine. Wave memory decays over {s.recovery}{" "}
+              hours.
+            </>
+          )}
         </p>
       ))}
       <p>
@@ -422,10 +454,10 @@ export function Method() {
       </p>
       <p>
         The <a href="https://reg.bom.gov.au/rss/">Bureau of Meteorology</a>{" "}
-        Queensland marine feed is checked on a 15-minute schedule. Any listed
-        item pauses recommendations across both reefs pending a fresh empty
-        feed. This broad screen can include other districts. Empty results over
-        an hour old are unknown. Always check the Bureau directly.
+        Queensland and NSW marine feeds are checked on a 15-minute schedule. Any
+        listed item pauses recommendations in the corresponding state pending a
+        fresh empty feed. This broad screen can include other districts. Empty
+        results over an hour old are unknown. Always check the Bureau directly.
       </p>
       <h2>Kirra clarity validation</h2>
       <p>

@@ -15,6 +15,7 @@ export type Bulletin = { at: number; items: { title: string; link: string }[] };
 export type Coast = Catchment & {
   buoys?: Record<string, [number, number][]>;
   marine?: Bulletin;
+  nswMarine?: Bulletin;
   tides?: Record<string, Tide>;
   samples?: Sample[];
 };

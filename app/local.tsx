@@ -52,11 +52,14 @@ export function useCoast() {
       try {
         const data: Coast = await (await get(remote)).json();
         if (
-          data.marine &&
-          !data.marine.items.every(
-            (x) =>
-              typeof x.title === "string" &&
-              /^https?:\/\/(www\.|reg\.)?bom\.gov\.au\//.test(x.link),
+          [data.marine, data.nswMarine].some(
+            (feed) =>
+              feed &&
+              !feed.items.every(
+                (x) =>
+                  typeof x.title === "string" &&
+                  /^https?:\/\/(www\.|reg\.)?bom\.gov\.au\//.test(x.link),
+              ),
           )
         )
           throw Error();
@@ -69,11 +72,16 @@ export function useCoast() {
               ]),
             ),
           );
-        set((old) =>
-          old.marine && (!data.marine || old.marine.at > data.marine.at)
-            ? { ...data, marine: old.marine }
-            : data,
-        );
+        set((old) => {
+          const latest = { ...data };
+          for (const key of ["marine", "nswMarine"] as const) {
+            const previous = old[key],
+              next = data[key];
+            if (previous && (!next || previous.at > next.at))
+              latest[key] = previous;
+          }
+          return latest;
+        });
         fail(false);
       } catch {
         fail(true);
@@ -114,7 +122,15 @@ const dateTime = (at: number) =>
     hour: "numeric",
     minute: "2-digit",
   });
-export function Alert({ feed, now }: { feed?: Bulletin; now: number }) {
+export function Alert({
+  feed,
+  now,
+  nsw,
+}: {
+  nsw?: boolean;
+  feed?: Bulletin;
+  now: number;
+}) {
   if (!feed?.items?.length) return null;
   return (
     <aside role="alert" className="alert">
@@ -122,11 +138,13 @@ export function Alert({ feed, now }: { feed?: Bulletin; now: number }) {
       <div>
         <b>
           {marineStatus(feed, now) === "alert"
-            ? "Queensland marine bulletin"
+            ? nsw
+              ? "NSW marine bulletin"
+              : "Queensland marine bulletin"
             : "Previous marine bulletin · current status unknown"}
         </b>
         <p>
-          Recommendations paused for both reefs. Check the affected areas and
+          Recommendations paused for this state. Check the affected areas and
           times directly with the Bureau of Meteorology.
         </p>
         {feed.items.map((item, i) => (

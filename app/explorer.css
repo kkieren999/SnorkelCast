@@ -1,0 +1,338 @@
+.location > button {
+  text-align: left;
+  line-height: 1.2;
+}
+.regionLine {
+  margin: 7px 0;
+  color: #b9f8ec;
+  font-weight: 750;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #001e38;
+}
+.tidalHero {
+  margin-top: 28px;
+  max-width: 420px;
+  background: #052539b8;
+  padding: 18px;
+  border-radius: 16px;
+}
+.tidalHero p {
+  color: #fff;
+  margin-top: 8px;
+}
+.tidal,
+.spotNote {
+  margin-top: 18px;
+}
+.spotNote p,
+.spotNote small {
+  display: block;
+  margin-top: 8px;
+}
+.spotNote .row,
+.tidal .row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.spotNote h2 {
+  font-size: 17px;
+}
+.explorer {
+  position: fixed;
+  inset: var(--top) auto auto var(--left);
+  margin: 0;
+  width: min(456px, 96vw);
+  max-width: none;
+  border: none;
+  padding: 0;
+  border-radius: 22px;
+  box-shadow: 0 14px 70px #00173355;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  overflow: hidden;
+  max-height: none;
+}
+.explorer::backdrop {
+  background: #00182f63;
+  backdrop-filter: blur(3px);
+}
+.sheet {
+  padding: 19px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(670px, calc(100dvh - 28px));
+}
+.sheetTop,
+.caption,
+.find,
+.chips,
+.spot,
+.spot button,
+.region,
+.sheetTop button,
+.allSpots,
+.chips button,
+.caption button,
+.peak {
+  display: flex;
+  align-items: center;
+}
+.sheetTop {
+  gap: 9px;
+  touch-action: none;
+}
+.sheetTop h2 {
+  flex: 1;
+  text-align: left;
+  font-size: 20px;
+}
+.sheetTop button {
+  background: var(--bg);
+  padding: 8px;
+  border-radius: 50%;
+}
+.find {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 12px;
+  gap: 10px;
+  padding: 10px 13px;
+  color: var(--muted);
+}
+.find:focus-within {
+  border-color: var(--accent);
+}
+.find input {
+  background: none;
+  border: none;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.chips {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chips button {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  gap: 5px;
+}
+.chips button svg,
+.caption button svg,
+.spot span svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+}
+.hero .explorer button:is(:hover, [aria-pressed="true"]) {
+  color: var(--accent);
+  background-color: var(--tint);
+}
+.spotList {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  scrollbar-width: thin;
+  text-align: left;
+  animation: popSpot 0.18s ease-out;
+}
+.caption {
+  justify-content: space-between;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1.1px;
+  font-weight: 800;
+  color: var(--muted);
+  margin: 8px 1px;
+}
+.caption small,
+.caption button {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.caption button {
+  color: var(--accent);
+}
+.region {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  justify-content: space-between;
+  color: white;
+  text-align: left;
+  font-weight: 800;
+  font-size: 18px;
+  padding: 16px 18px;
+  width: 100%;
+  height: 92px;
+  margin-top: 9px;
+  background: #043c54;
+}
+.region:before,
+.region:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.region:before {
+  background: url(./regions.webp) center top/100% 300% no-repeat;
+  transition: transform 0.35s;
+}
+.region1:before {
+  background-position: center center;
+}
+.region2:before {
+  background-position: center bottom;
+}
+.region:after {
+  background: linear-gradient(95deg, #021b32ed, #04234088 56%, #04234015);
+}
+.hero .explorer .region:hover {
+  color: white;
+}
+.region:hover:before {
+  transform: scale(1.06);
+}
+.region small,
+.spot small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.region small {
+  color: #fff;
+}
+.region svg {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #021f3999;
+}
+.spot {
+  border-bottom: 1px solid var(--border);
+}
+.spot button {
+  border-radius: 10px;
+  padding: 12px 6px;
+  gap: 6px;
+}
+.spot button:first-child {
+  flex: 1;
+  justify-content: space-between;
+  font-weight: 800;
+  text-align: left;
+}
+.spot button:last-child {
+  padding: 12px;
+  color: var(--muted);
+}
+.peak {
+  gap: 5px;
+}
+.peak i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.allSpots {
+  justify-content: center;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 12px;
+  gap: 10px;
+  font-weight: 800;
+  border-radius: 12px;
+}
+.spotMap {
+  height: 280px;
+  border-radius: 14px;
+  margin-bottom: 5px;
+}
+.mapDot b {
+  display: grid;
+  place-items: center;
+  color: #03243d;
+  border: 2px solid white;
+  font: 800 14px/24px sans-serif;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #13314766;
+}
+@keyframes popSpot {
+  from {
+    transform: translateY(6px);
+    opacity: 0.4;
+  }
+}
+@media (max-width: 650px) {
+  .explorer {
+    inset: auto 0 0;
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+  }
+  .explorer[open] {
+    animation: openSheet 0.24s ease-out;
+  }
+  .sheet {
+    max-height: 92dvh;
+    padding: 0 16px max(14px, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  .sheetTop {
+    padding-top: 19px;
+    position: relative;
+  }
+  .sheetTop:before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 4px;
+    border-radius: 10px;
+    background: var(--border);
+  }
+  .region {
+    font-size: 17px;
+    height: 84px;
+  }
+  .chips button {
+    padding: 7px 9px;
+  }
+}
+@keyframes openSheet {
+  from {
+    transform: translateY(90%);
+  }
+}
+.mapCluster {
+  background: #006a72;
+  color: white;
+  border-radius: 20px;
+  text-align: center;
+  font: 700 13px/28px sans-serif;
+  border: 2px solid white;
+  box-shadow: 0 2px 12px #063d5566;
+}
+.compare section > small {
+  display: block;
+  margin-top: 4px;
+}
+@media (max-width: 355px) {
+  .compare > .row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}

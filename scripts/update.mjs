@@ -21,6 +21,7 @@ async function update(key, load, interval) {
 }
 await Promise.all([
   update("marine", warnings, 0),
+  update("nswMarine", () => warnings(true), 0),
   update("discharge", discharge, 6 * 3600000),
   update("catchmentRain", catchmentRain, 2 * 3600000),
   update("pair", pair, 6 * 3600000),

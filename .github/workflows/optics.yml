@@ -21,13 +21,13 @@ jobs:
           from bs4 import BeautifulSoup as BS
           def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
           def check(year):
-           url='https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Monthly.csv?kd_490[('+str(year)+'-01-01T12:00:00Z):1:('+'2026-09-15'+'T12:00:00Z)][0][(-28.145)][(153.545)]'
+           url='https://coastwatch.noaa.gov/erddap/griddap/noaacwNPPVIIRSSQkd490Daily.csv?kd_490[('+str(year)+'-01-01T12:00:00Z):10:('+str(year)+('-10-31' if year==2026 else '-12-31')+'T12:00:00Z)][0][(-28.145)][(153.545)]'
            try:
-            r=requests.get(url,timeout=220)
-            print('OUT',r.status_code,r.text[:480])
+            r=requests.get(url,timeout=285)
+            print('OUT',year,r.status_code,r.text[:130])
             data=[[a[0][:10],round(float(a[-1])*100000)] for a in list(csv.reader(r.text.splitlines()))[2:] if a[-1]!='NaN']
             print("OUT",year,r.status_code,len(data),r.text[:180])
             print("DATA",json.dumps(data,separators=(',',':')))
            except Exception as e:print("OUT",year,str(e))
-          with cf.ThreadPoolExecutor(3) as pool:list(pool.map(check,[2023]))
+          with cf.ThreadPoolExecutor(2) as pool:list(pool.map(check,range(2023,2027)))
           PY

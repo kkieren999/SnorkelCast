@@ -356,7 +356,7 @@ export function Explorer({
                 </div>
                 {group.some((r) => r.value == null && !r.s.tidal) && (
                   <small>
-                    Scores pause for missing or stale data and state marine
+                    Scores pause for missing or stale data and local marine
                     bulletins.
                   </small>
                 )}

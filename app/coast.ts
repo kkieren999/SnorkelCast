@@ -13,7 +13,15 @@ export type Tide = {
   turns: { minute: number; height: number; high: boolean }[];
   range: number;
 };
-export type Bulletin = { at: number; items: { title: string; link: string }[] };
+export type Bulletin = {
+  at: number;
+  items: {
+    title: string;
+    link: string;
+    wind?: { label: string; areas: string }[];
+    unresolved?: boolean;
+  }[];
+};
 export type Coast = Catchment & {
   offshore?: Record<string, Offshore>;
   buoys?: Record<string, [number, number][]>;
@@ -53,8 +61,8 @@ export function marineStatus(feed: Bulletin | undefined, now: number) {
   )
     return "unknown";
   if (feed.items.some((item) => !isCancellation(item)))
-    return now - feed.at <= hourMs ? "alert" : "unconfirmed";
-  return now - feed.at <= hourMs ? "quiet" : "unknown";
+    return now - feed.at <= 20 * 60000 ? "alert" : "unconfirmed";
+  return now - feed.at <= 20 * 60000 ? "quiet" : "unknown";
 }
 export function claritySignal(samples: Sample[], at: number) {
   const [latest, ...past] = samples.filter(

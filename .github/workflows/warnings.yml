@@ -1,0 +1,42 @@
+name: Local warning check
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/coastal.mjs', 'scripts/wind.mjs', 'scripts/warnings.mjs', '.github/workflows/warnings.yml']
+permissions:
+  contents: write
+concurrency: warning-refresh
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/checkout@v6
+        with:
+          ref: coastal-data
+          path: snapshot
+      - run: node scripts/warnings.mjs snapshot/warnings.json
+      - name: Publish updated feeds independently
+        if: always() && hashFiles('snapshot/warnings.json') != ''
+        working-directory: snapshot
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add warnings.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh Bureau warnings"
+            git pull --rebase origin coastal-data
+            git push origin HEAD:coastal-data
+          fi

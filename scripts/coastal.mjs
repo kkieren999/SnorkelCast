@@ -1,3 +1,4 @@
+import { windAreas } from "./wind.mjs";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 export const rss =
   "https://reg.bom.gov.au/fwo/IDZ00070.warnings_marine_qld.xml";
@@ -32,7 +33,7 @@ export function parseMarine(xml, now, nsw = false) {
     now - at > 3600000
   )
     throw Error("Unverified marine feed");
-  const items = (channel.item ?? []).map(({ title, link }) => {
+  const items = (channel.item ?? []).map(({ title, link, pubDate }) => {
     const url = new URL(link);
     if (
       typeof title !== "string" ||
@@ -41,12 +42,33 @@ export function parseMarine(xml, now, nsw = false) {
       !["www.bom.gov.au", "reg.bom.gov.au", "bom.gov.au"].includes(url.hostname)
     )
       throw Error("Malformed warning");
-    return { title, link };
+    return {
+      title,
+      link,
+      ...(pubDate && Number.isFinite(Date.parse(pubDate))
+        ? { issued: Date.parse(pubDate) }
+        : {}),
+    };
   });
   return { at, items };
 }
 export async function warnings(nsw = false) {
-  return parseMarine(await get(nsw ? nswRSS : rss), Date.now(), nsw);
+  const feed = parseMarine(await get(nsw ? nswRSS : rss), Date.now(), nsw);
+  for (const item of feed.items) {
+    if (!/Marine Wind Warning Summary/i.test(item.title)) continue;
+    const path = (nsw ? "/nsw" : "/qld") + "/warnings/marinewind.shtml";
+    if (new URL(item.link).pathname !== path) continue;
+    try {
+      item.wind = windAreas(
+        await get("https://reg.bom.gov.au" + path),
+        item,
+        nsw,
+      );
+    } catch (e) {
+      console.warn("Unresolved wind summary", e.message);
+    }
+  }
+  return feed;
 }
 export function parseTides(csv, key = "seaway") {
   if (

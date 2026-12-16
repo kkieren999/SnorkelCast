@@ -21,30 +21,15 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: |
           node --input-type=module <<'JS'
-          import { fromUrl } from "geotiff";
-          const median = (a) => a.sort((a, b) => a - b)[Math.floor(a.length / 2)];
-          const n = 40;
-          export function optical(scl, red, green, nir) {
-            if (scl.length !== 400 || [red, green, nir].some((a) => a.length !== 1600))
-              return null;
-            const ratios = [];
-            for (let i = 0; i < n * n; i++) {
-              const water =
-                scl[Math.floor(i / (n * 2)) * 20 + Math.floor((i % n) / 2)] === 6;
-              const r = red[i],
-                g = green[i],
-                ir = nir[i];
-              if (water && r > 0 && g > 0 && ir > 0 && ir < 300 && g < 1000 && r < 1000)
-                ratios.push((r - g) / (r + g));
-            }
-            if (ratios.length < 1280) return null;
-            return {
-              index: +median(ratios).toFixed(4),
-              coverage: Math.round(ratios.length / 16),
-            };
+          for(const url of ['https://www.tweedsandbypass.nsw.gov.au/operations/sand-delivery.html','https://www.tweedsandbypass.nsw.gov.au/environmental-monitoring/monthly-monitoring-summaries.html','https://data.nsw.gov.au/data/api/3/action/package_search?q=tweed%20sand','https://www.data.qld.gov.au/api/3/action/package_search?q=sand%20bypassing']){
+           try{const r=await fetch(url,{signal:AbortSignal.timeout(12000)}); const t=await r.text()
+           console.log("REPORT",url,r.status,t.length,t.match(/<title>(.*?)<\/title>/i)?.[1],t.startsWith('{')?JSON.parse(t)?.result?.results.map(x=>x.name):t.match(/.{0,30}(kirra|volume|\.csv|\.pdf|\.xls|\.json).{0,85}/ig)?.slice(-14))
+           }catch(e){console.log("REPORT",url,e.message)}
           }
+          import {fromUrl} from "geotiff"
+          const med=a=>a.sort((x,y)=>x-y)[Math.floor(a.length/2)]
           // Fixed 400 m square in UTM 56S centred at 153.5403 E, 28.151 S.
-          async function pixels(asset) {
+          async function pixels(asset,easting) {
             const url = new URL(asset.href);
             if (
               url.origin !== "https://sentinel-cogs.s3.us-west-2.amazonaws.com" ||
@@ -57,21 +42,31 @@ jobs:
               [d, ,] = img.getResolution();
             if (d !== asset.gsd || x !== 499980 || y !== 6900040)
               throw Error("Grid mismatch");
-            const i = Math.round((553050 - x) / d),
+            const i = Math.round((easting - x) / d),
               j = Math.round((y - 6885950) / d),
               r = 200 / d;
             return (await img.readRasters({ window: [i - r, j - r, i + r, j + r] }))[0];
           }
-          export async function scene(f) {
-            if (
-              f.properties["proj:epsg"] !== 32756 ||
-              f.properties["earthsearch:boa_offset_applied"] !== true
-            )
-              return null;
-            const { scl, red, green, nir } = f.assets;
-            const mask = await pixels(scl);
-            if (mask.filter((v) => v === 6).length < 320) return null;
-            return optical(mask, ...(await Promise.all([red, green, nir].map(pixels))));
+          export function water(mask,b,g,r,n){
+           const ix=[]
+           for(let i=0;i<1600;i++)if(mask[Math.floor(i/80)*20+Math.floor((i%40)/2)]===6&&b[i]>0&&g[i]>0&&r[i]>0&&n[i]>0)ix.push(i)
+           if(ix.length<1280)return null
+           const m=arr=>med(ix.map(i=>arr[i]))
+           return [m(b),m(g),m(r),m(n),med(ix.map(i=>g[i]-b[i])),med(ix.map(i=>r[i]-n[i])),ix.length]
+          }
+          export async function scene(f){
+           if(f.properties['proj:epsg']!==32756)return null
+           const {scl,blue,green,red,nir}=f.assets
+           const samples=[]
+           for(const easting of [553050,558050]){
+           const mask=await pixels(scl,easting)
+           if(mask.filter(v=>v===6).length<320)break
+           const bands=await Promise.all([blue,green,red,nir].map(a=>pixels(a,easting)))
+           const w=water(mask,...bands)
+           if(!w)break
+           samples.push(w)
+           }
+           return samples.length?samples:null
           }
           import fs from "node:fs";
           const folder = "archive";
@@ -130,7 +125,7 @@ jobs:
           await Promise.all(Array.from({ length: 3 }, worker));
           
           const files=fs.readdirSync(folder).filter(f=>f.endsWith('.json'))
-          console.log("SAMPLES",JSON.stringify(files.map(f=>JSON.parse(fs.readFileSync(folder+'/'+f))).filter(f=>f.result).map(f=>[f.id,f.time,f.result.index,f.result.coverage])))
+          for(let f of files){let x=JSON.parse(fs.readFileSync(folder+'/'+f)); if(x.result)console.log("PAIR",JSON.stringify([x.id,x.time,...x.result]))}
           JS
       - uses: actions/upload-artifact@v6
         with:

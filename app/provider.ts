@@ -1,5 +1,10 @@
 import { zone, type Site } from "./sites.ts";
 const weather = {
+  shortwave_radiation: "W/m²",
+  diffuse_radiation: "W/m²",
+  cloud_cover_low: "%",
+  cloud_cover_mid: "%",
+  cloud_cover_high: "%",
   temperature_2m: "°C",
   rain: "mm",
   wind_speed_10m: "km/h",
@@ -22,9 +27,27 @@ const marine = {
   sea_level_height_msl: "m",
 };
 export type Reading = Record<
-  keyof typeof weather | keyof typeof marine,
+  | Exclude<
+      keyof typeof weather,
+      | "shortwave_radiation"
+      | "diffuse_radiation"
+      | "cloud_cover_low"
+      | "cloud_cover_mid"
+      | "cloud_cover_high"
+    >
+  | keyof typeof marine,
   number | null
-> & { time: string; offshore?: number; origin?: string };
+> &
+  Partial<
+    Record<
+      | "shortwave_radiation"
+      | "diffuse_radiation"
+      | "cloud_cover_low"
+      | "cloud_cover_mid"
+      | "cloud_cover_high",
+      number | null
+    >
+  > & { time: string; offshore?: number; origin?: string };
 export type Data = {
   at: number;
   rows: Reading[];

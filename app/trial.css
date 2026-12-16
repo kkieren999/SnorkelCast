@@ -1,0 +1,215 @@
+.trial.card {
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+.trialHead,
+.labHead,
+.errors,
+.trial h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trial h3 {
+  justify-content: flex-start;
+  font-size: 16px;
+}
+.trial h3 svg,
+.trial a,
+.labHead button,
+.trial summary {
+  color: var(--accent);
+}
+.trialHead small,
+.trial small {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.labtabs {
+  display: flex;
+  gap: 4px;
+  margin: 17px 0;
+  background: var(--bg);
+  padding: 5px;
+  border-radius: 13px;
+}
+.labtabs button {
+  flex: 1;
+  font-weight: 750;
+  padding: 10px 6px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.labtabs button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.labHead {
+  margin-bottom: 13px;
+}
+.labHead button {
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.duel {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2.6fr;
+  gap: 10px;
+  align-items: stretch;
+}
+.duel > div:not(.components) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: var(--bg);
+  padding: 18px 8px;
+  text-align: center;
+  font-weight: 750;
+}
+.duel > div:nth-child(2) {
+  background: var(--tint);
+  color: var(--accent);
+}
+.duel strong {
+  font-size: 36px;
+  letter-spacing: -1px;
+}
+.duel small {
+  letter-spacing: normal;
+}
+.components {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 20px;
+  margin: auto 0 auto 10px;
+}
+.components > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.components progress {
+  grid-column: 1/-1;
+  grid-row: 2;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  background: var(--border);
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.components progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.components progress::-webkit-progress-value {
+  background: var(--line);
+  border-radius: 8px;
+}
+.components progress::-moz-progress-bar {
+  background: var(--line);
+}
+.trial details {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+.trial summary {
+  cursor: pointer;
+  padding-top: 14px;
+  font-weight: 800;
+}
+.trial p {
+  margin: 12px 0;
+}
+.process,
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 15px 0;
+}
+.process > div,
+.errors {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 15px;
+}
+.process p {
+  margin: 7px 0;
+}
+.trial label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 750;
+  min-width: 0;
+}
+.trial select,
+.trial input:not([type="range"]) {
+  padding: 10px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 43px;
+}
+.trial input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.trial .saveVisit {
+  background: #007574;
+  color: white;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-weight: 800;
+}
+.trial .sandlog label {
+  margin-top: 10px;
+}
+@media (max-width: 800px) {
+  .duel {
+    grid-template-columns: 1fr 1fr;
+  }
+  .components {
+    grid-column: 1/-1;
+    margin: 5px 0;
+  }
+  .process {
+    grid-template-columns: 1fr;
+  }
+  .labtabs button {
+    font-size: 13px;
+  }
+  .trial .labHead {
+    font-size: 13px;
+  }
+  .trial .duel > div:not(.components) {
+    font-size: 13px;
+    padding: 12px 5px;
+  }
+}
+@media (max-width: 560px) {
+  .fieldGrid {
+    grid-template-columns: 1fr;
+  }
+  .trial.card {
+    padding: 15px;
+  }
+  .labtabs button {
+    padding: 9px 3px;
+  }
+}

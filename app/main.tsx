@@ -1,3 +1,4 @@
+import { TrialPanel } from "./TrialPanel";
 import { localFeed, warningGroups } from "./areas";
 import { usePlans } from "./usePlans";
 import { Planning } from "./Planning";
@@ -61,7 +62,7 @@ const short = (d: string) => fmt(d, { weekday: "short", day: "numeric" });
 const nav = ["Forecast", "Compare", "How it works"];
 function cache(i: number): Data | undefined {
   try {
-    const d = JSON.parse(localStorage.getItem("sc6" + i) || "null");
+    const d = JSON.parse(localStorage.getItem("sc7" + i) || "null");
     if (
       d?.rows?.length &&
       d.sun &&
@@ -114,7 +115,7 @@ function useFeeds() {
             if (result instanceof Error) throw result;
             const data = result[k]();
             try {
-              localStorage.setItem("sc6" + i, JSON.stringify(data));
+              localStorage.setItem("sc7" + i, JSON.stringify(data));
             } catch {}
             if (
               !data.marinePoint &&
@@ -844,6 +845,16 @@ function App() {
                     prev={data.rows[data.rows.indexOf(a.r) - 1]}
                   />
                 </div>
+                <TrialPanel
+                  key={s.name}
+                  s={s}
+                  day={day}
+                  a={a}
+                  data={data}
+                  coast={coast}
+                  now={now}
+                  pick={pick}
+                />
                 <LocalPanel
                   s={s}
                   r={a.r}

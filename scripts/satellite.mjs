@@ -21,34 +21,50 @@ export function optical(scl, red, green, nir) {
   };
 }
 // Fixed 400 m square in UTM 56S centred at 153.5403 E, 28.151 S.
-async function pixels(asset) {
+async function pixels(asset, center) {
   const url = new URL(asset.href);
   if (
     url.origin !== "https://sentinel-cogs.s3.us-west-2.amazonaws.com" ||
-    !url.pathname.startsWith("/sentinel-s2-l2a-cogs/56/J/NP/")
+    !url.pathname.startsWith("/sentinel-s2-l2a-cogs/56/J/")
   )
     throw Error("Unexpected asset");
   const file = await fromUrl(url.href, { signal: AbortSignal.timeout(45000) });
   const img = await file.getImage();
   const [x, y] = img.getOrigin(),
     [d, ,] = img.getResolution();
-  if (d !== asset.gsd || x !== 499980 || y !== 6900040)
+  if (
+    d !== asset.gsd ||
+    ![10, 20].includes(d) ||
+    img.getGeoKeys().ProjectedCSTypeGeoKey !== 32756
+  )
     throw Error("Grid mismatch");
-  const i = Math.round((553050 - x) / d),
-    j = Math.round((y - 6885950) / d),
+  const i = Math.round((center[0] - x) / d),
+    j = Math.round((y - center[1]) / d),
     r = 200 / d;
+  if (!(
+    i >= r &&
+    j >= r &&
+    i + r <= img.getWidth() &&
+    j + r <= img.getHeight()
+  ))
+    throw Error("Window outside tile");
   return (await img.readRasters({ window: [i - r, j - r, i + r, j + r] }))[0];
 }
-export async function scene(f) {
+export async function scene(f, center = [553050, 6885950]) {
   if (
     f.properties["proj:epsg"] !== 32756 ||
     f.properties["earthsearch:boa_offset_applied"] !== true
   )
     return null;
   const { scl, red, green, nir } = f.assets;
-  const mask = await pixels(scl);
+  const mask = await pixels(scl, center);
   if (mask.filter((v) => v === 6).length < 320) return null;
-  return optical(mask, ...(await Promise.all([red, green, nir].map(pixels))));
+  return optical(
+    mask,
+    ...(await Promise.all(
+      [red, green, nir].map((asset) => pixels(asset, center)),
+    )),
+  );
 }
 export async function satellite(previous = []) {
   const r = await fetch(

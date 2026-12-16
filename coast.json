@@ -3009,12 +3009,12 @@
     }
   },
   "marine": {
-    "at": 1797451012000,
+    "at": 1797451615000,
     "items": []
   },
   "samplesAt": 1797451254167,
   "tidesAt": 1797404837750,
-  "marineAt": 1797451244947,
+  "marineAt": 1797451824768,
   "buoys": {
     "4221": [
       [
@@ -4691,7 +4691,7 @@
   },
   "pairAt": 1797451248561,
   "nswMarine": {
-    "at": 1797451012000,
+    "at": 1797451615000,
     "items": [
       {
         "title": "17/04:00 EDT Marine Wind Warning Summary for New South Wales",
@@ -4710,7 +4710,7 @@
       }
     ]
   },
-  "nswMarineAt": 1797451245262,
+  "nswMarineAt": 1797451825032,
   "offshore": {
     "4": {
       "at": 1797444000000,

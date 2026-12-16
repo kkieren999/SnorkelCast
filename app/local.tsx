@@ -221,7 +221,7 @@ export function LocalPanel({
         <div>
           <h3>
             <Satellite />
-            Satellite clarity
+            Nearshore colour
           </h3>
           <strong>
             {!signal
@@ -232,7 +232,7 @@ export function LocalPanel({
                   ? "Limited history"
                   : signal.elevated
                     ? "Possible turbidity"
-                    : "No elevated signal"}
+                    : "No index spike"}
           </strong>
           {scene && (
             <>

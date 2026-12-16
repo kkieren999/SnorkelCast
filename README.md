@@ -1,5 +1,7 @@
 # SnorkelCast
 
+[Kirra water clarity audit and reproducible results](docs/clarity.md) · 164 matched satellite dates. New catchment and paired imagery signals affect confidence. The time split did not justify changing the numerical weights. The screenshots below show the earlier dashboard.
+
 [Open the Gold Coast forecast](https://kkieren999.github.io/SnorkelCast/)
  
 [Desktop capture](docs/desktop.png) · [Tablet capture](docs/tablet.png) · [Mobile capture](docs/mobile.png)

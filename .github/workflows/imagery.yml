@@ -1,0 +1,26 @@
+name: Kirra historical imagery
+on:
+  workflow_dispatch:
+  push:
+    branches: [kirra-clarity]
+    paths: ['scripts/imagery.mjs', '.github/workflows/imagery.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/imagery.mjs archive
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kirra-imagery
+          path: archive/pairs.txt

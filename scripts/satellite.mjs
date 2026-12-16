@@ -39,7 +39,7 @@ async function pixels(asset) {
     r = 200 / d;
   return (await img.readRasters({ window: [i - r, j - r, i + r, j + r] }))[0];
 }
-async function scene(f) {
+export async function scene(f) {
   if (
     f.properties["proj:epsg"] !== 32756 ||
     f.properties["earthsearch:boa_offset_applied"] !== true

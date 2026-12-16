@@ -1,0 +1,25 @@
+name: Verify water data
+on:
+  push:
+    branches: [kirra-clarity]
+    paths: ['.github/workflows/water-check.yml']
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: |
+          node --input-type=module <<'JS'
+          import {discharge,catchmentRain} from './scripts/catchment.mjs'
+          for(const get of [discharge,catchmentRain]){
+            const data=await get()
+            console.log('FEED',get.name,JSON.stringify(data))
+          }
+          JS

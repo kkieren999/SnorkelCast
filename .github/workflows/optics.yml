@@ -1,0 +1,56 @@
+name: Kirra optical data audit
+on:
+  push:
+    branches: [imagery-audit]
+    paths: ['.github/workflows/optics.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - run: pip install -q requests beautifulsoup4 
+      - run: |
+          python - <<'PY'
+          import requests,re,io,os,json,concurrent.futures as cf,datetime as dt, csv
+          from bs4 import BeautifulSoup as BS
+          def get(url,**kwargs):return requests.get(url,timeout=24,**kwargs)
+          urls={
+          'rls':'https://reeflifesurvey.com/data/',
+          'rls2':'https://reeflifesurvey.com/reef-life-survey-data/',
+          'rls3':'https://reeflifesurvey.com/sitemap_index.xml',
+          'aodn':'https://geoserver-123.aodn.org.au/geoserver/ows?service=WFS&version=1.0.0&request=GetCapabilities',
+          'imos':'https://data.aodn.org.au/?prefix=IMOS/Remote_sensing/',
+          'sand':'https://www.tweedsandbypass.nsw.gov.au/operations/sand-delivery.html',
+          'sand2':'https://www.tweedsandbypass.nsw.gov.au/environmental-monitoring/reef-monitoring.html',
+          'sand3':'https://www.tweedsandbypass.nsw.gov.au/operations/sand-delivery',
+          'app':'https://itunes.apple.com/search?term=tweed%20sand&country=au&entity=software',
+          'archive':'https://archive.org/wayback/available?url=www.tweedsandbypass.nsw.gov.au/operations/sand-delivery.html',
+          'secchi':'https://www.data.qld.gov.au/api/3/action/package_search?q=secchi&rows=100',
+          'nasa':'https://oceancolor.gsfc.nasa.gov/resources/atbd/kd_490/',
+          'kd':'https://coastwatch.noaa.gov/erddap/search/index.csv?page=1&itemsPerPage=500&searchFor=kd490',
+          'cmems':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_NRT_009_101/product.stac.json',
+          'cm':'https://stac.marine.copernicus.eu/metadata/OCEANCOLOUR_GLO_BGC_L3_MY_009_103/product.stac.json',
+          'optics':'https://data.marine.copernicus.eu/product/OCEANCOLOUR_GLO_BGC_L3_NRT_009_101/description',
+          'reef':'https://www.reefcheckaustralia.org/reef_data',
+          }
+          def run(k):
+           try:
+            r=get(urls[k]);t=r.text;s=BS(t,'html.parser');out=str(s.title)
+            if k.startswith('rls') or k=='reef':out+=' '+str([a.get('href') for a in s.select('a[href]') if re.search('data|download|zip|csv|aodn|survey-site',a['href'])])[:2000]
+            if k=='aodn':out=str(re.findall(r'<Name>([^<>]*(?:rls|secchi|reef_life|attenuat|transpar)[^<>]*)</Name>',t,re.I))[:2500]
+            if k=='app':out=str([(a['trackName'],a.get('sellerUrl'),a.get('description','')[:300]) for a in r.json()['results']])
+            if k=='archive':out=t[:400]
+            if k=='secchi':out=str([a['name'] for a in r.json()['result']['results']])[:1300]
+            if k=='kd':out=str([x[-1] for x in list(csv.reader(io.StringIO(t)))[1:] if 'Sector' not in x[-1]])[:1200]
+            if k in ['cm','cmems']:out=str([a['href'] for a in r.json()['links'] if 'transp' in a['href'].lower() or 'opt' in a['href'].lower()][:8]) or 'none'
+            if k=='nasa':out=' '.join(s.stripped_strings)[-2100:]
+            print('OUT',k,r.status_code,len(t),out)
+           except Exception as e:print('OUT',k,str(e))
+          with cf.ThreadPoolExecutor(5) as pool:list(pool.map(run,urls))
+          PY

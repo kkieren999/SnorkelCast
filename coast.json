@@ -3009,12 +3009,12 @@
     }
   },
   "marine": {
-    "at": 1797537060000,
+    "at": 1797550259000,
     "items": []
   },
-  "samplesAt": 1797497276385,
+  "samplesAt": 1797550338410,
   "tidesAt": 1797497271766,
-  "marineAt": 1797537310502,
+  "marineAt": 1797550326669,
   "buoys": {
     "4221": [
       [
@@ -3708,6 +3708,18 @@
       [
         1797530400000,
         0.63
+      ],
+      [
+        1797534000000,
+        0.67
+      ],
+      [
+        1797537600000,
+        0.7
+      ],
+      [
+        1797541200000,
+        0.72
       ]
     ],
     "4224": [
@@ -4398,10 +4410,22 @@
       [
         1797530400000,
         0.63
+      ],
+      [
+        1797534000000,
+        0.66
+      ],
+      [
+        1797537600000,
+        0.68
+      ],
+      [
+        1797541200000,
+        0.73
       ]
     ]
   },
-  "buoysAt": 1797537313076,
+  "buoysAt": 1797550330350,
   "catchmentRain": {
     "2026-12-14T00:00": 0,
     "2026-12-14T01:00": 0,
@@ -4688,72 +4712,66 @@
     "green": -2,
     "red": -11
   },
-  "pairAt": 1797521181091,
+  "pairAt": 1797550331436,
   "nswMarine": {
-    "at": 1797537060000,
+    "at": 1797550259000,
     "items": [
       {
-        "title": "18/04:55 EDT Marine Wind Warning Summary for New South Wales",
+        "title": "18/10:12 EDT Marine Wind Warning Summary for New South Wales",
         "link": "http://reg.bom.gov.au/nsw/warnings/marinewind.shtml",
-        "issued": 1797530125000,
-        "wind": [
-          {
-            "label": "Strong Wind Warning",
-            "areas": "Sydney Enclosed Waters, Hunter Coast, Sydney Coast, Illawarra Coast, Batemans Coast and Eden Coast"
-          }
-        ]
+        "issued": 1797549171000
       }
     ]
   },
-  "nswMarineAt": 1797537310878,
+  "nswMarineAt": 1797550327078,
   "offshore": {
     "4": {
-      "at": 1797530400000,
+      "at": 1797544800000,
       "name": "Mooloolaba",
-      "lat": -26.5673,
-      "lon": 153.18162,
-      "hs": 0.865,
-      "sst": 25.45
+      "lat": -26.56729,
+      "lon": 153.1816,
+      "hs": 0.843,
+      "sst": 25.25
     },
     "54": {
-      "at": 1797530400000,
+      "at": 1797544800000,
       "name": "Caloundra",
-      "lat": -26.84749,
-      "lon": 153.15459,
-      "hs": 0.73,
-      "sst": 26.75
+      "lat": -26.84655,
+      "lon": 153.15489,
+      "hs": 0.705,
+      "sst": 26.9
     },
     "4217": {
-      "at": 1797530400000,
+      "at": 1797543000000,
       "name": "Gold Coast",
       "lat": -27.96525,
-      "lon": 153.4417,
-      "hs": 0.77,
-      "sst": 22.36
+      "lon": 153.44172,
+      "hs": 0.64,
+      "sst": 22.59
     },
     "4221": {
-      "at": 1797530400000,
+      "at": 1797543000000,
       "name": "Palm Beach",
       "lat": -28.09923,
-      "lon": 153.48601,
-      "hs": 0.63,
-      "sst": 23.9
+      "lon": 153.48594,
+      "hs": 0.71,
+      "sst": 24.04
     },
     "4224": {
-      "at": 1797530400000,
+      "at": 1797543000000,
       "name": "Bilinga",
-      "lat": -28.14148,
+      "lat": -28.14145,
       "lon": 153.5135,
-      "hs": 0.63,
-      "sst": 24.45
+      "hs": 0.76,
+      "sst": 24.22
     },
     "4225": {
-      "at": 1797530400000,
+      "at": 1797543000000,
       "name": "Tweed Heads",
       "lat": -28.17707,
-      "lon": 153.5775,
-      "hs": 0.73,
-      "sst": 25.05
+      "lon": 153.57763,
+      "hs": 0.81,
+      "sst": 25.61
     }
   },
   "noosa": {
@@ -10653,11 +10671,11 @@
   },
   "mooloolabaAt": 1797497272101,
   "tweedLevel": {
-    "at": 1797534000000,
-    "height": 1.284,
-    "previous": 1.43
+    "at": 1797548400000,
+    "height": 0.967,
+    "previous": 0.915
   },
-  "tweedLevelAt": 1797537314149,
+  "tweedLevelAt": 1797550331451,
   "inland": {
     "Noosa": {
       "rain": {
@@ -16127,7 +16145,7 @@
       }
     ]
   },
-  "regionalAt": 1797497275167,
+  "regionalAt": 1797550337147,
   "trials": {
     "Kirra Reef": {
       "2026-12-17T08:00": {

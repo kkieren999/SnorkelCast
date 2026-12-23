@@ -100,12 +100,24 @@ export function experience(
   const { r, h } = a,
     time = r.time,
     at = asUTC(time);
-  const baseline = s.tidal ? a.outlook?.value : a.p?.value;
+  // Require a complete ocean score and the inputs for all six lab components.
+  // Open-Meteo's rain and radiation cover the hour ending at the next timestamp.
   if (
+    s.tidal ||
     !a.light ||
-    baseline == null ||
+    !a.p ||
     r.wind_speed_10m == null ||
-    r.wind_direction_10m == null
+    r.wind_direction_10m == null ||
+    r.wind_gusts_10m == null ||
+    r.wave_height == null ||
+    r.wave_direction == null ||
+    r.wave_period == null ||
+    r.sea_surface_temperature == null ||
+    r.ocean_current_velocity == null ||
+    r.ocean_current_direction == null ||
+    !next ||
+    asUTC(next.time) !== at + hourMs ||
+    next.rain == null
   )
     return;
   const z = profile(s),
@@ -114,10 +126,8 @@ export function experience(
     chl = z.ref.chla.months[m];
   const reach = fetchDistance(z.geo.fetch, r.wind_direction_10m);
   const angle = solar(s.lat, s.lon, time);
-  // Open-Meteo returns preceding-hour totals and irradiance means.
-  const end = next && asUTC(next.time) === at + hourMs ? next : undefined;
-  const rain = end?.rain ?? null;
-  const solarFlux = end?.shortwave_radiation ?? null;
+  const rain = next.rain;
+  const solarFlux = next.shortwave_radiation ?? null;
   const radiation =
     solarFlux ??
     (r.cloud_cover == null
@@ -125,6 +135,7 @@ export function experience(
       : 1000 *
         cap(Math.sin(angle * rad)) *
         (1 - 0.75 * cap(r.cloud_cover / 100) ** 3.4));
+  if (radiation == null) return;
   const wind = r.wind_speed_10m;
   const chop = cap((wind - 3) / 30) * (0.32 + 0.68 * Math.sqrt(reach / 6000));
   const tide = tideAt(s, c, time.slice(0, 10), h);
@@ -132,23 +143,16 @@ export function experience(
   const tideStress = change == null ? null : cap(Math.abs(change) / 0.45);
   const current = r.ocean_current_velocity;
   const towards = r.ocean_current_direction;
-  const along =
-    current != null && towards != null
-      ? current * Math.cos((towards - z.bearing) * rad)
-      : null;
+  const along = current * Math.cos((towards - z.bearing) * rad);
   const inland =
     c.inlandAt && c.inlandAt <= now + 60000 && now - c.inlandAt < 6 * hourMs
       ? c.inland?.[z.basin === "Fingal" ? "Tweed" : z.basin]
       : undefined;
-  const local = a.p?.rain72 ?? a.outlook?.mm ?? 0;
+  const local = a.p.rain72;
   const tweed = ["Tweed", "Fingal"].includes(z.basin)
     ? evidence(c, time, now, local)
     : null;
-  const travel = s.tidal
-    ? 0
-    : along != null && along > 0.1
-      ? Math.min(36, Math.round(z.mouthKm / along))
-      : 0;
+  const travel = along > 0.1 ? Math.min(36, Math.round(z.mouthKm / along)) : 0;
   const lag = new Date(at + (10 - travel) * hourMs).toISOString().slice(0, 16);
   const upstream =
     (inland ? rainfall(inland.rain, lag) : null) ?? tweed?.rain ?? null;
@@ -160,10 +164,7 @@ export function experience(
       (tweed?.flow ?? 0) / 25,
     ),
   );
-  const transport = s.tidal
-    ? Math.exp(-z.mouthKm / 10)
-    : Math.exp(-z.mouthKm / 10) *
-      (along == null ? 0.65 : 0.4 + 0.6 * cap(along / 1.2));
+  const transport = Math.exp(-z.mouthKm / 10) * (0.4 + 0.6 * cap(along / 1.2));
   const plume = cap(
     runoff * transport * (change == null ? 1 : change < 0 ? 1.1 : 0.9),
   );
@@ -172,70 +173,45 @@ export function experience(
     Math.min(now, at),
   );
   const elevated = scene?.elevated && at - scene.latest.at <= 48 * hourMs;
-  const waterDepth = z.geo.depth;
-  const height = s.tidal ? null : r.wave_height;
   const period = r.wave_period;
-  const ray =
-    r.wave_direction == null
-      ? null
-      : fetchDistance(z.geo.fetch, r.wave_direction);
-  const heightHere =
-    height != null && ray != null
-      ? height * (0.55 + 0.45 * Math.sqrt(ray / 6000))
-      : null;
-  const orbital =
-    heightHere != null && period && waterDepth
-      ? bedVelocity(heightHere, period, waterDepth)
-      : null;
-  const breaking = heightHere != null ? cap(heightHere / (0.78 * 3)) : null;
+  const ray = fetchDistance(z.geo.fetch, r.wave_direction);
+  const heightHere = r.wave_height * (0.55 + 0.45 * Math.sqrt(ray / 6000));
+  const orbital = bedVelocity(heightHere, period, z.geo.depth);
+  if (orbital == null) return;
+  const breaking = cap(heightHere / (0.78 * 3));
   const mobile = ["Tweed", "Pumicestone", "Tallebudgera"].includes(z.basin);
-  const sediment =
-    orbital == null ? null : cap(orbital / (mobile ? 0.42 : 0.65));
-  const bed = s.tidal
-    ? (tideStress ?? 0) * (0.35 + 0.2 * Math.exp(-z.mouthKm / 2))
-    : (sediment ?? 0);
-  const memory = a.p ? 1 - a.p.parts[1] / 100 : 0;
+  const sediment = cap(orbital / (mobile ? 0.42 : 0.65));
+  const memory = 1 - a.p.parts[1] / 100;
   const attenuation =
     kd +
-    (0.16 * bed +
+    (0.16 * sediment +
       0.25 * plume +
       0.12 * cap(local / 45) +
       0.08 * memory +
       (elevated ? 0.06 : 0));
   const transmission = Math.exp(-3 * attenuation);
   const clarity = pct(Math.exp(-3 * (attenuation - 0.04)));
-  const light =
-    radiation == null ? null : pct((radiation * transmission) / 560);
-  const wave =
-    heightHere == null
-      ? null
-      : pct(1 - 0.7 * cap((heightHere - 0.2) / 1.6) - 0.3 * (breaking ?? 0));
-  const comfort =
-    r.sea_surface_temperature == null
-      ? null
-      : pct(1 - Math.max(0, Math.abs(r.sea_surface_temperature - 25) - 2) / 9);
+  const light = pct((radiation * transmission) / 560);
+  const wave = pct(1 - 0.7 * cap((heightHere - 0.2) / 1.6) - 0.3 * breaking);
+  const comfort = pct(
+    1 - Math.max(0, Math.abs(r.sea_surface_temperature - 25) - 2) / 9,
+  );
   const gust = r.wind_gusts_10m;
   const surface = pct(
-    1 -
-      0.65 * chop -
-      0.15 * cap(((gust ?? wind) - 12) / 40) -
-      0.2 * cap((rain ?? 0) / 4),
+    1 - 0.65 * chop - 0.15 * cap((gust - 12) / 40) - 0.2 * cap(rain / 4),
   );
-  const flow = s.tidal || current == null ? null : pct(1 - current / 3);
+  const flow = pct(1 - current / 3);
   const parts = [clarity, wave, surface, light, comfort, flow];
-  const used = parts.reduce<number>(
-    (sum, v, i) => sum + (v == null ? 0 : weightsV2[i]),
-    0,
-  );
+  if (!parts.every(Number.isFinite)) return;
+  const used = weightsV2.reduce((sum, weight) => sum + weight, 0);
   const score = Math.round(
-    parts.reduce<number>((sum, v, i) => sum + (v ?? 0) * weightsV2[i], 0) /
-      used,
+    parts.reduce((sum, v, i) => sum + v * weightsV2[i], 0) / used,
   );
   return {
     time,
     period,
-    baseline,
-    baseClarity: a.p?.clarity ?? null,
+    baseline: a.p.value,
+    baseClarity: a.p.clarity,
     score,
     parts,
     used,
@@ -267,7 +243,7 @@ export function experience(
     flow: tweed?.flow,
     cloud: r.cloud_cover,
     low: r.cloud_cover_low,
-    diffuse: end?.diffuse_radiation,
+    diffuse: next.diffuse_radiation,
     z,
     rawHeight: r.wave_height,
   };

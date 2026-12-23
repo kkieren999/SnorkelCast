@@ -151,9 +151,7 @@ export function buoyKey(s: Site) {
   if (s.region === 0) return s.name === "Kings Beach" ? "54" : "4";
   if (s.region === 2 || s.name === "Snapper Rocks") return "4225";
   if (s.name === "Kirra Reef") return "4224";
-  return s.name === "Tallebudgera Creek" || s.name === "Palm Beach Reef"
-    ? "4221"
-    : "4217";
+  return s.name === "Palm Beach Reef" ? "4221" : "4217";
 }
 const buoySites: Record<string, [string, number, number]> = {
   "4": ["Mooloolaba", -26.57, 153.18],

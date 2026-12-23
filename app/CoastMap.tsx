@@ -65,7 +65,7 @@ export default function CoastMap({
             '<b style="background:' +
             (value == null ? "#dce5ee" : colors[band(value)]) +
             '">' +
-            (s.tidal ? "T" : (value ?? "–")) +
+            (value ?? "–") +
             "</b>",
         });
         L.marker(point, { icon, title: s.name })
@@ -83,9 +83,7 @@ export default function CoastMap({
   return (
     <>
       <div className="spotMap" ref={ref} />
-      <small>
-        Tap a group to zoom in. T means tidal forecast. Approximate areas only.
-      </small>
+      <small>Tap a group to zoom in. Approximate areas only.</small>
     </>
   );
 }

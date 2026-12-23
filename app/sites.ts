@@ -26,9 +26,9 @@ function place(
   lat: number,
   lon: number,
   description: string,
-  exposure?: [number, number, number],
+  exposure: [number, number, number],
 ): Site {
-  const [facing, shelter, recovery] = exposure ?? [0, 0, 24];
+  const [facing, shelter, recovery] = exposure;
   return {
     region,
     name,
@@ -41,7 +41,7 @@ function place(
     facing,
     shelter,
     recovery,
-    tidal: !exposure,
+    tidal: false,
     station: "",
     buoy: "",
     slug: "",
@@ -101,16 +101,6 @@ export const sites: Site[] = [
   ),
   place(
     0,
-    "La Balsa Park",
-    "Mooloolah River Buddina",
-    "Shore",
-    "River wall",
-    -26.682,
-    153.1356,
-    "Rocky habitat beside the Mooloolah River entrance. Tidal flow, fishing and vessel traffic can make access hazardous. Check local restrictions.",
-  ),
-  place(
-    0,
     "Point Arkwright",
     "Yaroomba",
     "Rocky shore",
@@ -155,36 +145,6 @@ export const sites: Site[] = [
   ),
   place(
     1,
-    "Wave Break Island",
-    "Wavebreak Broadwater",
-    "Boat, kayak or tour",
-    "Tidal island",
-    -27.9377,
-    153.4189,
-    "Fish gather around the rock wall. Strong tidal streams and boats pass nearby. Arrange transport and avoid crossing the channel in the water.",
-  ),
-  place(
-    1,
-    "Gold Coast Seaway",
-    "The Spit Southport",
-    "Shore",
-    "Tidal channel",
-    -27.9359,
-    153.429,
-    "Experienced snorkellers only. Strong currents and vessel traffic at the breakwall. Confirm restrictions and local slack water with a qualified operator.",
-  ),
-  place(
-    1,
-    "Tallebudgera Creek",
-    "Burleigh Heads Palm Beach",
-    "Beach",
-    "Tidal creek",
-    -28.0958,
-    153.4606,
-    "Choose the patrolled swimming area when open. Follow flags and lifeguard advice. The ebb can carry swimmers out to sea.",
-  ),
-  place(
-    1,
     "Snapper Rocks",
     "Coolangatta Rainbow Bay",
     "Rocky shore",
@@ -205,27 +165,12 @@ export const sites: Site[] = [
     "Turtle habitat in a protected reserve offshore from Fingal Head. Exposure varies by mooring. Check currents and access with an operator and follow reserve rules.",
     [90, 0.1, 20],
   ),
-  place(
-    2,
-    "Jack Evans Boat Harbour",
-    "Tweed River rock wall Tweed Heads",
-    "Shore",
-    "Harbour wall",
-    -28.1698,
-    153.548,
-    "Rock wall near the Tweed entrance. Tidal currents and boat traffic can be hazardous. Check designated areas and local restrictions.",
-  ),
-  place(
-    2,
-    "Cudgen Creek",
-    "Kingscliff",
-    "Shore",
-    "Tidal creek",
-    -28.259,
-    153.583,
-    "Sandy shallows at Kingscliff. Outgoing flow can strengthen rapidly. Keep clear of the mouth and check water quality after rainfall.",
-  ),
 ];
+// Use the same non-empty batches for live forecasts and the forecast archive.
+export const forecastGroups = [
+  sites.filter((s) => s.station),
+  sites.filter((s) => !s.station),
+].filter((group) => group.length);
 export const zone = "Australia/Brisbane";
 export const unsupported =
   "Currumbin Creek, South Stradbroke Island, Moreton Island and North Stradbroke Island";

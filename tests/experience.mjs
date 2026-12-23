@@ -65,13 +65,11 @@ test("all sites have bounded geographic inputs and a frozen pair matching the un
     const d = forecast(site, data, date)[0],
       copy = structuredClone(d);
     const t = experience(site, d.hours[12], end, {}, now);
-    assert.equal(
-      t.baseline,
-      site.tidal ? d.hours[12].outlook.value : d.hours[12].p.value,
-    );
-    assert.equal(t.used, site.tidal ? 70 : 100);
-    assert.equal(t.parts[1] == null, site.tidal);
-    assert.equal(t.parts[5] == null, site.tidal);
+    assert(d.complete && d.window);
+    assert.equal(t.baseline, d.hours[12].p.value);
+    assert.equal(t.used, 100);
+    assert.equal(t.parts.length, 6);
+    assert(t.parts.every(Number.isFinite));
     assert(t.score >= 0 && t.score <= 100);
     assert.deepEqual(d, copy);
     const store = {};
@@ -87,7 +85,7 @@ test("light changes separately from clarity, preceding-hour radiation and rain a
   assert(a.parts[3] > b.parts[3]);
   assert.equal(a.parts[0], b.parts[0]);
   assert(a.parts[2] > c.parts[2]);
-  assert.equal(testTrial({ ...end, time: date + "T14:00" }).solarFlux, null);
+  assert.equal(testTrial({ ...end, time: date + "T14:00" }), undefined);
   assert(solar(-28, 153, time) > 77 && solar(-28, 153, time) < 80);
   assert(solar(-28, 153, date + "T11:00") > 83);
   assert(solar(-28, 153, date + "T00:00") < 0);
@@ -115,18 +113,41 @@ test("plume transport follows the current and stale inland data expires", () => 
     null,
   );
 });
-test("missing marine inputs are excluded and current and tide do not determine safe entry", () => {
-  const v = testTrial(
-    end,
-    {},
-    {
-      ...sample,
-      r: { ...r, ocean_current_velocity: null, sea_surface_temperature: null },
-    },
+test("V2 withholds incomplete hours instead of rescaling a partial score", () => {
+  for (const k of [
+    "wave_height",
+    "wave_period",
+    "wave_direction",
+    "wind_gusts_10m",
+    "ocean_current_velocity",
+    "ocean_current_direction",
+    "sea_surface_temperature",
+  ]) {
+    assert.equal(
+      testTrial(end, {}, { ...sample, r: { ...r, [k]: null } }),
+      undefined,
+      k,
+    );
+  }
+  assert.equal(testTrial({ ...end, rain: null }), undefined);
+  assert.equal(
+    testTrial(
+      { ...end, shortwave_radiation: null },
+      {},
+      {
+        ...sample,
+        r: { ...r, cloud_cover: null },
+      },
+    ),
+    undefined,
   );
-  assert.equal(v.used, 85);
-  assert.equal(v.parts[5], null);
-  assert.equal(v.change, null);
+  assert.equal(testTrial(end, {}, { ...sample, p: null }), undefined);
+  assert.equal(testTrial().change, null);
+  const incomplete = {
+    ...data,
+    rows: data.rows.map((row) => ({ ...row, sea_surface_temperature: null })),
+  };
+  assert.equal(capture({}, sites[0], incomplete, {}, now), 0);
 });
 test("matching rejects after-the-fact or too distant predictions and compares error on identical reports", () => {
   const t = testTrial(),

@@ -10,17 +10,17 @@ import {
 } from "../app/tides.ts";
 import { parseTides, gaugeReading } from "../scripts/coastal.mjs";
 import { sites } from "../app/sites.ts";
-const seaway = sites.find((s) => s.name === "Gold Coast Seaway");
+const kirra = sites.find((s) => s.name === "Kirra Reef");
 const date = "2026-12-31";
-test("All spots have a named reference station and the Seaway uses its own", () => {
-  assert.equal(sites.filter((s) => tideStation(s).key === "tides").length, 9);
+test("All spots have a named reference station including the regional Seaway gauge", () => {
+  assert.equal(sites.filter((s) => tideStation(s).key === "tides").length, 4);
   assert.equal(sites.filter((s) => tideStation(s).key === "noosa").length, 1);
   assert.equal(
     sites.filter((s) => tideStation(s).key === "mooloolaba").length,
-    5,
+    4,
   );
-  assert.equal(tideStation(seaway).name, seaway.name);
-  assert.ok(tideStation(seaway).distance < 2);
+  assert.equal(tideStation(kirra).name, "Gold Coast Seaway");
+  assert.ok(tideStation(kirra).distance > 20);
 });
 test("Turns roll into the following year, outages do not imply slack", () => {
   const t = {
@@ -31,15 +31,15 @@ test("Turns roll into the following year, outages do not imply slack", () => {
   const coast = {
     tides: { [date]: t, "2027-01-01": { ...t, hours: Array(24).fill(0.85) } },
   };
-  const a = tideAt(seaway, coast, date, 23);
+  const a = tideAt(kirra, coast, date, 23);
   assert.equal(a.tomorrow, true);
   assert.equal(a.turn.minute, 490);
   assert.equal(phase(a.change), "Falling");
   assert.equal(phase(0), "Little change");
   delete coast.tides["2027-01-01"];
-  assert.equal(tideAt(seaway, coast, date, 23).change, null);
-  assert.equal(tideAt(seaway, coast, date, 23).turn, undefined);
-  assert.equal(tideAt(seaway, {}, date, 9).height, undefined);
+  assert.equal(tideAt(kirra, coast, date, 23).change, null);
+  assert.equal(tideAt(kirra, coast, date, 23).turn, undefined);
+  assert.equal(tideAt(kirra, {}, date, 9).height, undefined);
 });
 test("Station mixups are rejected", () => {
   const csv =

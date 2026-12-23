@@ -50,7 +50,7 @@ test("distinct history is bounded, isolated by location and date and retains the
         ["2026-12-17", "2026-12-18"].map((d) => keyFor(s.name, d)),
       ),
     ).size,
-    30,
+    2 * sites.length,
   );
 });
 test("point attribution compares identical hours and reports missing hours", () => {
@@ -62,7 +62,7 @@ test("point attribution compares identical hours and reports missing hours", () 
   assert.deepEqual(result.delta, [4, 0, 0]);
   assert.equal(comparePair(a, b, 10), undefined);
 });
-test("all 15 locations use daylight and their own score type", () => {
+test("all published locations use daylight suitability", () => {
   for (const site of sites) {
     const day = {
       hours: rows(60, 60, 62, 62, 100).map(({ h, score }) => ({

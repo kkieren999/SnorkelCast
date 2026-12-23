@@ -16,6 +16,7 @@ import { sites, regions, matches, mapLink } from "./sites";
 import { band, colors, type Day } from "./model";
 
 import "./explorer.css";
+const spotCount = (n: number) => n + (n === 1 ? " spot" : " spots");
 const CoastMap = lazy(() => import("./CoastMap"));
 function read(key: string) {
   try {
@@ -333,7 +334,7 @@ export function Explorer({
                       <span>
                         {name}
                         <small>
-                          {items.length} spots
+                          {spotCount(items.length)}
                           {peak >= 0
                             ? " · Top score " + peak + "/100"
                             : " · Scores paused"}
@@ -347,7 +348,7 @@ export function Explorer({
             ) : (
               <>
                 <div className="caption">
-                  {group.length} spots{" "}
+                  {spotCount(group.length)}{" "}
                   <small>
                     {weekend
                       ? "Weekend daylight peak"
@@ -384,7 +385,7 @@ export function Explorer({
               compare();
             }}
           >
-            Compare all 15 spots <ArrowRight />
+            Compare all {spotCount(sites.length)} <ArrowRight />
           </button>
         </div>
       </dialog>

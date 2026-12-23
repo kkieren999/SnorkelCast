@@ -17,8 +17,6 @@ const influences: Record<string, string> = {
     "Plumes from Currumbin and Tallebudgera creeks can reach the reef.",
   "Mudjimba Island":
     "Wave exposure varies around the island. Conditions on the sheltered side can differ from the offshore grid.",
-  "La Balsa Park":
-    "Mooloolah River outflow can carry sediment past the river wall.",
   "Point Arkwright":
     "Breaking waves can stir sediment along the exposed headland.",
   "Kings Beach": "Surge can resuspend sand along the rocky margins.",
@@ -26,20 +24,10 @@ const influences: Record<string, string> = {
     "Headland shelter can make local conditions different from the offshore forecast.",
   "Point Cartwright":
     "Water from the Mooloolah entrance can mix with coastal water around the point.",
-  "Wave Break Island":
-    "Broadwater tidal streams can move sediment around the island.",
-  "Gold Coast Seaway":
-    "The tide exchanges water between the Broadwater and the ocean. Clarity can change quickly.",
-  "Tallebudgera Creek":
-    "Rain upstream can affect the creek even when the beach stays dry.",
   "Snapper Rocks":
     "Breaking waves and mobile sand near the Tweed entrance can reduce visibility.",
   "Cook Island Aquatic Reserve":
     "Wave exposure varies around the island. River readings on the mainland cannot establish clarity here.",
-  "Jack Evans Boat Harbour":
-    "Tweed River outflow and tidal exchange can change harbour clarity.",
-  "Cudgen Creek":
-    "Outgoing water can carry sediment from upstream through the creek mouth.",
 };
 export function RegionalClarity({
   s,
@@ -65,11 +53,9 @@ export function RegionalClarity({
       ),
       a.r.time,
     );
-  const tweed = [
-    "Snapper Rocks",
-    "Cook Island Aquatic Reserve",
-    "Jack Evans Boat Harbour",
-  ].includes(s.name)
+  const tweed = ["Snapper Rocks", "Cook Island Aquatic Reserve"].includes(
+    s.name,
+  )
     ? evidence(coast, a.r.time, now, null)
     : null;
   return (

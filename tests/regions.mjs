@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sites, regions, matches } from "../app/sites.ts";
-import { score } from "../app/model.ts";
+import { sites, regions, matches, forecastGroups } from "../app/sites.ts";
+import { forecast, score } from "../app/model.ts";
 import { retrieveGroup, local } from "../app/provider.ts";
 import { nswRSS, parseMarine } from "../scripts/coastal.mjs";
-test("15 distinct spots including existing cache slots and only two local buoys", () => {
+test("only full forecast sites are published, with one request group per spot", () => {
   assert.deepEqual(
     regions.map((_, r) => sites.filter((s) => s.region === r).length),
-    [6, 6, 3],
+    [5, 3, 1],
   );
-  assert.equal(new Set(sites.map((s) => s.name)).size, 15);
+  assert.equal(new Set(sites.map((s) => s.name)).size, 9);
   assert.deepEqual(
     sites.slice(0, 2).map((s) => s.name),
     ["Kirra Reef", "Palm Beach Reef"],
@@ -18,17 +18,34 @@ test("15 distinct spots including existing cache slots and only two local buoys"
     sites.filter((s) => s.station).map((s) => s.station),
     ["4224", "4221"],
   );
-  assert.equal(sites.filter((s) => s.tidal).length, 6);
+  assert.deepEqual(forecastGroups.flat(), sites);
+  assert(forecastGroups.every((group) => group.length > 0));
+  for (const site of sites) {
+    assert.equal(site.tidal, false);
+    assert(site.facing >= 0 && site.facing < 360);
+    assert(site.shelter >= 0 && site.shelter <= 1);
+    assert(site.recovery > 0);
+  }
 });
 test("Alias search and region search", () => {
   for (const [q, name] of [
     ["old woman", "Mudjimba Island"],
-    ["THE SPIT", "Gold Coast Seaway"],
-    ["Tweed River", "Jack Evans Boat Harbour"],
+    ["Fingal Head", "Cook Island Aquatic Reserve"],
     ["noosa", "Little Cove"],
   ])
     assert.equal(sites.find((s) => matches(s, q))?.name, name);
-  assert.equal(sites.filter((s) => matches(s, "sunshine coast")).length, 6);
+  assert.equal(sites.filter((s) => matches(s, "sunshine coast")).length, 5);
+  for (const q of [
+    "La Balsa Park",
+    "Wave Break Island",
+    "Gold Coast Seaway",
+    "Tallebudgera Creek",
+    "Jack Evans Boat Harbour",
+    "Cudgen Creek",
+    "THE SPIT",
+    "Kingscliff",
+  ])
+    assert(!sites.some((s) => matches(s, q)), q);
 });
 test("Tidal sites cannot receive ocean scores even with complete marine data", () => {
   const rows = Array.from({ length: 169 }, (_, i) => ({
@@ -43,8 +60,10 @@ test("Tidal sites cannot receive ocean scores even with complete marine data", (
     swell_wave_direction: 15,
     swell_wave_period: 6,
   }));
-  for (const site of sites)
-    assert.equal(score(site, rows) === null, site.tidal);
+  for (const site of sites) {
+    assert(Number.isFinite(score(site, rows).value));
+    assert.equal(score({ ...site, tidal: true }, rows), null);
+  }
 });
 test("NSW bulletin cannot be substituted for Queensland", () => {
   const xml =
@@ -56,15 +75,15 @@ test("NSW bulletin cannot be substituted for Queensland", () => {
   assert.throws(() => parseMarine(xml, Date.now()));
   assert.deepEqual(parseMarine(xml, Date.now(), true).items, []);
 });
-test("Tidal weather keeps site order when the offshore model is down", async (t) => {
+test("Marine outages preserve weather order and never give a suitability score", async (t) => {
   const day = local(Date.now()).slice(0, 10),
-    spots = sites.filter((s) => s.tidal);
+    spots = sites;
   let reverse = false;
   t.mock.method(globalThis, "fetch", async (url) => {
     if (url.includes("marine-api")) return new Response(null, { status: 503 });
     return Response.json(
       spots.map((s, i) => ({
-        location_id: reverse ? 5 - i : i,
+        location_id: reverse ? spots.length - 1 - i : i,
         timezone: "Australia/Brisbane",
         latitude: s.lat,
         longitude: s.lon,
@@ -81,8 +100,16 @@ test("Tidal weather keeps site order when the offshore model is down", async (t)
   const result = await retrieveGroup(spots);
   assert.deepEqual(
     result.map((fn) => fn().rows[0].wind_speed_10m),
-    [0, 1, 2, 3, 4, 5],
+    spots.map((_, i) => i),
   );
+  result.forEach((get, i) => {
+    const data = get();
+    assert.equal(data.marinePoint, undefined);
+    const [d] = forecast(spots[i], data, day);
+    assert.equal(d.peak, null);
+    assert.equal(d.window, undefined);
+    assert.equal(d.hours[0].p, null);
+  });
   reverse = true;
   await assert.rejects(retrieveGroup(spots), /order/);
 });

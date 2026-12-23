@@ -269,8 +269,7 @@ export function TrialPanel({
     [day, s, data, coast, now],
   );
   const top = plan(trials).peak;
-  const item =
-    trials.find((r) => r.h === a.h) ?? trials.find((r) => r.h === top?.start);
+  const item = trials.find((r) => r.h === (a.light ? a.h : top?.start));
   const t = item?.t;
   const save = (list: Report[]) => {
     try {
@@ -328,7 +327,7 @@ export function TrialPanel({
             </div>
             <div className="duel">
               <div>
-                <span>V1 · {s.tidal ? "Wind & rain" : "Original"}</span>
+                <span>V1 · Original</span>
                 <strong>
                   {t.baseline}
                   <small>/100</small>
@@ -345,24 +344,16 @@ export function TrialPanel({
                 {components.map((label, i) => (
                   <div key={label}>
                     <span>{label}</span>
-                    <progress max={100} value={t.parts[i] ?? 0} />
-                    <b>{t.parts[i] ?? "—"}</b>
+                    <progress max={100} value={t.parts[i]} />
+                    <b>{t.parts[i]}</b>
                   </div>
                 ))}
               </div>
             </div>
             <p>
-              V1 still sets your main window.{" "}
-              {t.used === 100
-                ? "V2 uses all six components."
-                : "Available components cover " +
-                  t.used +
-                  "% of V2 weights, rescaled to 100."}{" "}
-              {s.tidal
-                ? "V1 measures weather only. V2 uses offshore temperature and optical references. Local waves and current speed are unresolved. "
-                : ""}
-              These scores describe different features of a visit. Neither
-              confirms safe entry.
+              V1 sets your main window. V2 uses all six components. These scores
+              describe different features of a visit. Neither confirms safe
+              entry.
             </p>
             {bias != null && (
               <p>
@@ -373,7 +364,11 @@ export function TrialPanel({
             <Factors t={t} s={s} />
           </>
         ) : (
-          <p>No scored daylight forecast available for this date.</p>
+          <p>
+            {a.light
+              ? "Incomplete data for this hour. V2 needs all six components."
+              : "No complete daylight comparison available for this date."}
+          </p>
         ))}
       {tab === 1 && (
         <form

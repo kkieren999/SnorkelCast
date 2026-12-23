@@ -3,6 +3,13 @@ import type { Site } from "./sites.ts";
 import type { Bulletin } from "./coast.ts";
 
 const other = new Set([
+  // Keep named bulletins for unlisted waterways local to those areas.
+  "la balsa park",
+  "wave break island",
+  "gold coast seaway",
+  "tallebudgera creek",
+  "jack evans boat harbour",
+  "cudgen creek",
   "south east gulf of carpentaria",
   "north east gulf of carpentaria",
   "torres strait",

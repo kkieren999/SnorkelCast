@@ -463,10 +463,8 @@ export function Method() {
         </a>{" "}
         provides Gold Coast Seaway, Mooloolaba and Noosa Head tide predictions
         every ten minutes above lowest astronomical tide (LAT). The Seaway is a
-        regional reference for the Gold Coast and northern NSW. Creek and
-        harbour levels can lag or differ from coastal predictions. Wind and rain
-        scores for tidal locations describe weather only. Local levels, currents
-        and timing may differ. Tides do not change the score.
+        regional reference for the Gold Coast and northern NSW. Local levels,
+        currents and timing may differ. Tides do not change the main score.
       </p>
       <p>
         At Kirra, Sentinel-2 measures water colour over a 400 m square about 1.4

@@ -32,7 +32,7 @@ import {
 import "@fontsource-variable/manrope";
 import "./style.css";
 import logo from "./wave.svg";
-import { sites, regions } from "./sites";
+import { sites, regions, forecastGroups } from "./sites";
 import { retrieveGroup, local, interval, stale, type Data } from "./provider";
 import {
   forecast,
@@ -60,9 +60,11 @@ const fmt = (
   });
 const short = (d: string) => fmt(d, { weekday: "short", day: "numeric" });
 const nav = ["Forecast", "Compare", "How it works"];
+// The old sc7 keys used array indexes, which change when a spot is removed.
+const cacheKey = (i: number) => "sc8:" + sites[i].name;
 function cache(i: number): Data | undefined {
   try {
-    const d = JSON.parse(localStorage.getItem("sc7" + i) || "null");
+    const d = JSON.parse(localStorage.getItem(cacheKey(i)) || "null");
     if (
       d?.rows?.length &&
       d.sun &&
@@ -87,13 +89,8 @@ function useFeeds() {
     if (loading.current) return;
     loading.current = true;
     last.current = Date.now();
-    const groups = [
-      sites.filter((s) => s.station),
-      sites.filter((s) => !s.station && !s.tidal),
-      sites.filter((s) => s.tidal),
-    ];
     await Promise.all(
-      groups.map(async (group) => {
+      forecastGroups.map(async (group) => {
         const indexes = group.map((s) => sites.indexOf(s));
         if (
           !force &&
@@ -114,15 +111,17 @@ function useFeeds() {
           try {
             if (result instanceof Error) throw result;
             const data = result[k]();
-            try {
-              localStorage.setItem("sc7" + i, JSON.stringify(data));
-            } catch {}
             if (
               !data.marinePoint &&
               feeds[i].data?.marinePoint &&
               !stale(feeds[i].data!, Date.now())
             )
               throw Error("Marine refresh failed.");
+            if (data.marinePoint) {
+              try {
+                localStorage.setItem(cacheKey(i), JSON.stringify(data));
+              } catch {}
+            }
             return {
               data,
               busy: false,
@@ -449,8 +448,8 @@ function App() {
             <p>
               Daylight peaks in AEST. Scores use experimental exposure
               assumptions and may share offshore grids. Only Kirra and Palm
-              Beach use buoy corrections. Stale or unverified forecasts and
-              tidal sites are excluded from ranking.
+              Beach use buoy corrections. Stale or unverified forecasts are
+              excluded from ranking.
             </p>
             {rows
               .sort((a, b) => (rank(b) ?? -1) - (rank(a) ?? -1))

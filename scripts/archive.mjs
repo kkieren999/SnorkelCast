@@ -1,4 +1,4 @@
-import { sites } from "../app/sites.ts";
+import { sites, forecastGroups } from "../app/sites.ts";
 import { retrieveGroup, local } from "../app/provider.ts";
 import { asUTC, hourMs, refine } from "../app/coast.ts";
 import { forecast } from "../app/model.ts";
@@ -34,13 +34,11 @@ export function capture(archive, site, data, coast, issued) {
   return count;
 }
 export async function archive(coast) {
-  const output = structuredClone(coast.trials ?? {});
+  const output = Object.fromEntries(
+    sites.map(({ name }) => [name, { ...coast.trials?.[name] }]),
+  );
   let n = 0;
-  for (const group of [
-    sites.filter((s) => s.station),
-    sites.filter((s) => !s.station && !s.tidal),
-    sites.filter((s) => s.tidal),
-  ]) {
+  for (const group of forecastGroups) {
     try {
       const results = await retrieveGroup(group);
       results.forEach((get, i) => {

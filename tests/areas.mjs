@@ -4,6 +4,7 @@ import { sites } from "../app/sites.ts";
 import { localFeed } from "../app/areas.ts";
 import { marineStatus } from "../app/coast.ts";
 import { windAreas } from "../scripts/wind.mjs";
+const cook = sites.find((s) => s.name === "Cook Island Aquatic Reserve");
 const at = Date.parse("2026-12-16T10:51:01Z");
 const one = (title) => ({
   title,
@@ -49,7 +50,13 @@ test("local cancellation cannot remove another area's warning or create a notice
   assert.deepEqual(affected(mixed), area(1));
   assert.equal(localFeed(mixed, sites[0]).items.length, 1);
   assert.equal(localFeed(mixed, sites[2]).items.length, 1);
-  assert.equal(localFeed(mixed, sites[6]).items.length, 0);
+  assert.equal(
+    localFeed(
+      mixed,
+      sites.find((s) => s.name === "Little Cove"),
+    ).items.length,
+    0,
+  );
 });
 test("forecast districts and coast waters use their own boundaries", () => {
   assert.deepEqual(
@@ -75,7 +82,7 @@ test("forecast districts and coast waters use their own boundaries", () => {
         ),
       ),
     ).length,
-    12,
+    area(0).length + area(1).length,
   );
 });
 const item = {
@@ -119,22 +126,30 @@ test("unrecognised rows, wrong state or another issue cannot suppress a wind war
       html.replace('<p class="dt">', '<p>Other warning</p><p class="dt">'),
     ),
   );
-  const f = localFeed(feed(item), sites[12]);
+  const f = localFeed(feed(item), cook);
   assert.equal(f.items[0].unresolved, true);
   assert.equal(marineStatus(f, at), "alert");
 });
 test("even a non-local bulletin cannot give clearance after twenty minutes", () => {
   assert.equal(
-    marineStatus(localFeed(summary(html), sites[12]), at + 1200001),
+    marineStatus(localFeed(summary(html), cook), at + 1200001),
     "unknown",
   );
 });
 test("a single named site is isolated in comparison too", async () => {
   const { warningGroups } = await import("../app/areas.ts");
-  const f = feed(one("Severe Thunderstorm Warning for Gold Coast Seaway"));
-  assert.deepEqual(affected(f), ["Gold Coast Seaway"]);
+  const f = feed(one("Severe Thunderstorm Warning for Snapper Rocks"));
+  assert.deepEqual(affected(f), ["Snapper Rocks"]);
   assert.deepEqual(
     warningGroups(sites.map((s) => localFeed(f, s))).map((g) => g.area),
-    ["Gold Coast Seaway"],
+    ["Snapper Rocks"],
+  );
+});
+test("a named waterway does not become a statewide warning when delisted", () => {
+  const seaway = one("Severe Thunderstorm Warning for Gold Coast Seaway");
+  assert.deepEqual(affected(feed(seaway)), []);
+  assert.deepEqual(
+    affected(feed(seaway, one("Gale Warning for Gold Coast Waters"))),
+    area(1),
   );
 });

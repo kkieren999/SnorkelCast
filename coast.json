@@ -3009,28 +3009,18 @@
     }
   },
   "marine": {
-    "at": 1798122423000,
+    "at": 1798143061000,
     "items": [
       {
-        "title": "24/21:00 EST Marine Wind Warning Summary for Queensland",
+        "title": "25/03:00 EST Marine Wind Warning Summary for Queensland",
         "link": "http://reg.bom.gov.au/qld/warnings/marinewind.shtml",
-        "issued": 1798110014000,
-        "wind": [
-          {
-            "label": "Strong Wind Warning",
-            "areas": "Gold Coast Waters"
-          },
-          {
-            "label": "Strong Wind Warning",
-            "areas": "Torres Strait and Gold Coast Waters"
-          }
-        ]
+        "issued": 1798131616000
       }
     ]
   },
   "samplesAt": 1798122495642,
   "tidesAt": 1798073092273,
-  "marineAt": 1798122489271,
+  "marineAt": 1798143173776,
   "buoys": {
     "4221": [
       [
@@ -3700,6 +3690,30 @@
       [
         1798113600000,
         0.88
+      ],
+      [
+        1798117200000,
+        0.92
+      ],
+      [
+        1798120800000,
+        0.97
+      ],
+      [
+        1798124400000,
+        1.04
+      ],
+      [
+        1798128000000,
+        1.09
+      ],
+      [
+        1798131600000,
+        1.24
+      ],
+      [
+        1798135200000,
+        1.25
       ]
     ],
     "4224": [
@@ -4358,10 +4372,34 @@
       [
         1798113600000,
         0.87
+      ],
+      [
+        1798117200000,
+        0.9
+      ],
+      [
+        1798120800000,
+        0.9
+      ],
+      [
+        1798124400000,
+        0.93
+      ],
+      [
+        1798128000000,
+        1.02
+      ],
+      [
+        1798131600000,
+        0.99
+      ],
+      [
+        1798135200000,
+        0.92
       ]
     ]
   },
-  "buoysAt": 1798122491005,
+  "buoysAt": 1798143176753,
   "catchmentRain": {
     "2026-12-21T00:00": 0,
     "2026-12-21T01:00": 0,
@@ -4648,92 +4686,74 @@
   "pair": null,
   "pairAt": 1798122488768,
   "nswMarine": {
-    "at": 1798122423000,
+    "at": 1798143061000,
     "items": [
       {
-        "title": "24/22:00 EDT Marine Wind Warning Summary for New South Wales",
+        "title": "25/04:12 EDT Marine Wind Warning Summary for New South Wales",
         "link": "http://reg.bom.gov.au/nsw/warnings/marinewind.shtml",
-        "issued": 1798110012000,
-        "wind": [
-          {
-            "label": "Gale Warning",
-            "areas": "Sydney Enclosed Waters, Hunter Coast, Sydney Coast, Illawarra Coast and Batemans Coast"
-          },
-          {
-            "label": "Strong Wind Warning",
-            "areas": "Byron Coast, Coffs Coast, Macquarie Coast and Eden Coast"
-          },
-          {
-            "label": "Gale Warning",
-            "areas": "Sydney Enclosed Waters, Hunter Coast, Sydney Coast, Illawarra Coast, Batemans Coast and Eden Coast"
-          },
-          {
-            "label": "Strong Wind Warning",
-            "areas": "Byron Coast, Coffs Coast and Macquarie Coast"
-          }
-        ]
+        "issued": 1798132337000
       },
       {
-        "title": "24/22:49 EDT \n                Coastal Hazard Warning\n            \nfor \n                parts of Hunter, Metropolitan, Illawarra, South Coast and Mid North Coast Forecast Districts.",
+        "title": "25/04:52 EDT \n                Coastal Hazard Warning\n            \nfor \n                parts of Hunter, Metropolitan, Illawarra, South Coast and Mid North Coast Forecast Districts.",
         "link": "http://reg.bom.gov.au/products/IDN21137.shtml",
-        "issued": 1798112981000
+        "issued": 1798134741000
       },
       {
-        "title": "24/16:38 EDT Hazardous Surf Warning for New South Wales",
+        "title": "25/05:18 EDT Hazardous Surf Warning for New South Wales",
         "link": "http://reg.bom.gov.au/nsw/warnings/hazardoussurf.shtml",
-        "issued": 1798090730000
+        "issued": 1798136295000
       }
     ]
   },
-  "nswMarineAt": 1798122489207,
+  "nswMarineAt": 1798143173784,
   "offshore": {
     "4": {
-      "at": 1798115400000,
+      "at": 1798137000000,
       "name": "Mooloolaba",
-      "lat": -26.56711,
-      "lon": 153.18184,
-      "hs": 1.001,
-      "sst": 26.15
+      "lat": -26.56723,
+      "lon": 153.18126,
+      "hs": 0.765,
+      "sst": 25.75
     },
     "54": {
-      "at": 1798115400000,
+      "at": 1798137000000,
       "name": "Caloundra",
-      "lat": -26.84726,
-      "lon": 153.15501,
-      "hs": 0.804,
-      "sst": 26.05
+      "lat": -26.84651,
+      "lon": 153.15478,
+      "hs": 0.633,
+      "sst": 25.9
     },
     "4217": {
-      "at": 1798115400000,
+      "at": 1798137000000,
       "name": "Gold Coast",
-      "lat": -27.96542,
-      "lon": 153.44176,
-      "hs": 1.02,
-      "sst": 24.27
+      "lat": -27.96507,
+      "lon": 153.44168,
+      "hs": 1.31,
+      "sst": 23.49
     },
     "4221": {
-      "at": 1798115400000,
+      "at": 1798135200000,
       "name": "Palm Beach",
-      "lat": -28.09967,
+      "lat": -28.09965,
       "lon": 153.48624,
-      "hs": 0.94,
-      "sst": 25.28
+      "hs": 1.25,
+      "sst": 24.87
     },
     "4224": {
-      "at": 1798115400000,
+      "at": 1798137000000,
       "name": "Bilinga",
-      "lat": -28.14177,
-      "lon": 153.51386,
-      "hs": 0.88,
-      "sst": 25.56
+      "lat": -28.14174,
+      "lon": 153.51384,
+      "hs": 0.99,
+      "sst": 25.05
     },
     "4225": {
-      "at": 1798115400000,
+      "at": 1798135200000,
       "name": "Tweed Heads",
-      "lat": -28.17704,
-      "lon": 153.57774,
-      "hs": 1.17,
-      "sst": 25.38
+      "lat": -28.177,
+      "lon": 153.57776,
+      "hs": 1.54,
+      "sst": 25.24
     }
   },
   "noosa": {
@@ -10633,11 +10653,11 @@
   },
   "mooloolabaAt": 1798073093648,
   "tweedLevel": {
-    "at": 1798119600000,
-    "height": 0.763,
-    "previous": 1.084
+    "at": 1798141200000,
+    "height": 1.532,
+    "previous": 1.015
   },
-  "tweedLevelAt": 1798122493369,
+  "tweedLevelAt": 1798143177877,
   "inland": {
     "Noosa": {
       "rain": {
